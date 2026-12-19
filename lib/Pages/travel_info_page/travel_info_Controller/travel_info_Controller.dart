@@ -131,6 +131,7 @@ class TravelInfoController{
 
   bool _radarProcesando = false;
   bool _radarActualizacionPendiente = false;
+  bool _radarSegundaRondaPendiente = false;
 
   // Control de candidatos por ronda de notificación.
   final Set<String> _radarNotificacionesEnCurso = <String>{};
@@ -1085,6 +1086,7 @@ class TravelInfoController{
     _radarTimerRevalidacion = null;
 
     _radarActualizacionPendiente = false;
+    _radarSegundaRondaPendiente = false;
     _radarProcesando = false;
   }
 
@@ -1528,6 +1530,16 @@ class TravelInfoController{
           _radarEstaVigente(generacion)) {
         _radarActualizacionPendiente = false;
 
+        if (_radarSegundaRondaPendiente) {
+          _radarSegundaRondaPendiente = false;
+
+          _radarConductoresNotificados.clear();
+
+          debugPrint(
+            '[RADAR METAX] Iniciando segunda ronda de notificaciones',
+          );
+        }
+
         final conductores = _filtrarConductoresRadar();
 
         if (!_radarEstaVigente(generacion)) return;
@@ -1578,40 +1590,31 @@ class TravelInfoController{
     _isSendingNotifications = false;
     serviceAccepted = false;
 
-    // Reseteamos el mensaje y refrescamos la UI
     mensajeTarjeta = 'Buscando un conductor...';
     refresh();
 
-    _deadlineBusqueda = DateTime.now().add(const Duration(seconds: 90));
+    _deadlineBusqueda =
+        DateTime.now().add(const Duration(seconds: 90));
 
-    _radioActual = radioDeBusqueda ?? 1.0;
+    _inicializarRadiosGeograficos();
 
-    print("🚀 [RADAR METAX] Iniciando búsqueda. Radio: $_radioActual km");
+    print(
+      "🚀 [RADAR METAX] Iniciando búsqueda. Radio: $_radioActual km",
+    );
 
-    // =========================================================================
-    // ⏰ TIMER DE REINTENTO (45s)
-    // =========================================================================
-    timerMensaje45 = Timer(const Duration(seconds: 45), () {
-      if (buscandoConductor && !serviceAccepted) {
-
-        // ✅ ACTUALIZAR MENSAJE Y UI
-        mensajeTarjeta = "INICIANDO UNA NUEVA BÚSQUEDA...";
-        refresh(); // <--- Así es como actualizas la pantalla desde el controlador
-
-        print("🔄 [RADAR METAX] ¡45 segundos! Limpiando lista para re-notificar.");
-        notifiedDrivers.clear();
-
-        if (nearbyDrivers.isNotEmpty) {
-          print("🔄 [RADAR METAX] Reintentando envío a: $nearbyDrivers");
-          _attemptToSendNotification(nearbyDrivers, 0);
-        }
-      }
-    });
-
-    // =========================================================================
-    // ⏰ TEMPORIZADOR DE CIERRE (90s)
-    // =========================================================================
     final generacionBusqueda = _radarGeneracion;
+
+    timerMensaje45 = Timer(const Duration(seconds: 45), () {
+      if (!_radarEstaVigente(generacionBusqueda)) return;
+
+      mensajeTarjeta = "INICIANDO UNA NUEVA BÚSQUEDA...";
+      refresh();
+
+      _radarSegundaRondaPendiente = true;
+      _radarActualizacionPendiente = true;
+
+      _procesarActualizacionesRadar(generacionBusqueda);
+    });
 
     _timeoutBusqueda = Timer(const Duration(seconds: 90), () {
       if (generacionBusqueda != _radarGeneracion ||
@@ -1632,7 +1635,9 @@ class TravelInfoController{
       refresh();
     });
 
-    _buscarConductores();
+    _iniciarSuscripcionRadar(generacionBusqueda);
+
+    _programarExpansionRadar(generacionBusqueda);
   }
 
   void _buscarConductores() {

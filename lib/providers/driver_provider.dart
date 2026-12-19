@@ -41,6 +41,21 @@ class DriverProvider{
     }
   }
 
+  // Consultar los datos actuales del conductor para el radar.
+  Future<Map<String, dynamic>?> getDatosParaRadar(String id) async {
+    final document = await _ref.doc(id).get(
+      const GetOptions(source: Source.server),
+    );
+
+    if (!document.exists) return null;
+
+    final data = document.data();
+
+    if (data is! Map<String, dynamic>) return null;
+
+    return data;
+  }
+
   Future<void> update(Map<String, dynamic> data, String id) {
     return _ref.doc(id).update(data);
   }

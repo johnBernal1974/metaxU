@@ -32,6 +32,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'dart:io';
+import 'package:apptaxis/utils/radar_dispatcher.dart';
 
 
 
@@ -119,6 +120,38 @@ class TravelInfoController{
   double _radioActual = 0.0;
   double _radioMaximo = 2.0;
   Timer? _timerExpansion;
+
+  // Estado del nuevo radar geográfico.
+  List<DocumentSnapshot> _radarUltimosDocumentos = [];
+
+  int _radarRadioActualMetros = 0;
+  int _radarRadioMaximoMetros = 0;
+
+  int _radarGeneracion = 0;
+
+  bool _radarProcesando = false;
+  bool _radarActualizacionPendiente = false;
+
+  // Control de candidatos por ronda de notificación.
+  final Set<String> _radarNotificacionesEnCurso = <String>{};
+  final Set<String> _radarConductoresNotificados = <String>{};
+
+  // Control de envíos cuyo resultado no pudo confirmarse.
+  final Set<String> _radarEnviosInciertos = <String>{};
+
+  // Control temporal de revalidación de candidatos.
+  final Map<String, DateTime> _radarRevalidarDesde =
+  <String, DateTime>{};
+
+  Timer? _radarTimerRevalidacion;
+
+  static const Duration _radarIntervaloRevalidacion =
+  Duration(seconds: 5);
+
+  static const int _radarIncrementoMetros = 100;
+
+  static const Duration _radarIntervaloExpansion =
+  Duration(seconds: 3);
   int tiempoEsperaPorteria = 10;
 
   bool buscandoConductor = false;
@@ -245,13 +278,20 @@ class TravelInfoController{
 
 
   void dispose() {
-    _streamSubscription?.cancel();
+    buscandoConductor = false;
+
+    _detenerRadarGeografico();
+
+    _timeoutBusqueda?.cancel();
+    _timeoutBusqueda = null;
+
     _clientInfoSuscription?.cancel();
     _streamStatusSuscription?.cancel();
+
     clearApuntesAlConductor();
+
     _audioPlayer.dispose();
-    timerMensaje45?.cancel();
-    _timerExpansion?.cancel();
+
     km = null;
     min = null;
     total = 0.0;
@@ -1011,9 +1051,525 @@ class TravelInfoController{
     return null;
   }
 
-  ///marca para saber si se hizo el rebase
+
+
+  // Verifica que la operación pertenezca a la búsqueda vigente.
+  bool _radarEstaVigente(int generacion) {
+    return generacion == _radarGeneracion &&
+        buscandoConductor &&
+        !serviceAccepted &&
+        !_tiempoAgotado();
+  }
+
+// Invalida la búsqueda anterior y libera sus recursos.
+  // Invalida la búsqueda anterior y libera los recursos del radar.
+  void _detenerRadarGeografico() {
+    _radarGeneracion++;
+
+    _timerExpansion?.cancel();
+    _timerExpansion = null;
+
+    _streamSubscription?.cancel();
+    _streamSubscription = null;
+
+    timerMensaje45?.cancel();
+    timerMensaje45 = null;
+
+    _radarUltimosDocumentos.clear();
+    _radarNotificacionesEnCurso.clear();
+    _radarConductoresNotificados.clear();
+    _radarEnviosInciertos.clear();
+    _radarRevalidarDesde.clear();
+
+    _radarTimerRevalidacion?.cancel();
+    _radarTimerRevalidacion = null;
+
+    _radarActualizacionPendiente = false;
+    _radarProcesando = false;
+  }
+
+// Inicializa los radios utilizando la configuración existente.
+  void _inicializarRadiosGeograficos() {
+    final radioInicial = radioDeBusqueda ?? 0.7;
+    final radioMaximo = _radioMaximo;
+
+    _radarRadioActualMetros =
+    radioInicial.isFinite && radioInicial > 0
+        ? (radioInicial * 1000).round()
+        : 700;
+
+    _radarRadioMaximoMetros =
+    radioMaximo.isFinite && radioMaximo > 0
+        ? (radioMaximo * 1000).round()
+        : 1200;
+
+    if (_radarRadioMaximoMetros < _radarRadioActualMetros) {
+      _radarRadioActualMetros = _radarRadioMaximoMetros;
+    }
+
+    _radioActual = _radarRadioActualMetros / 1000.0;
+  }
+
+  // Amplía el radio localmente sin reiniciar la consulta a Firebase.
+  void _programarExpansionRadar(int generacion) {
+    _timerExpansion?.cancel();
+    _timerExpansion = null;
+
+    if (!_radarEstaVigente(generacion)) return;
+
+    if (_radarRadioActualMetros >= _radarRadioMaximoMetros) {
+      return;
+    }
+
+    _timerExpansion = Timer(_radarIntervaloExpansion, () {
+      _timerExpansion = null;
+
+      if (!_radarEstaVigente(generacion)) return;
+
+      final siguienteRadio =
+          _radarRadioActualMetros + _radarIncrementoMetros;
+
+      _radarRadioActualMetros =
+      siguienteRadio > _radarRadioMaximoMetros
+          ? _radarRadioMaximoMetros
+          : siguienteRadio;
+
+      _radioActual = _radarRadioActualMetros / 1000.0;
+
+      print(
+        "📡 [RADAR METAX] Expansión local: "
+            "$_radarRadioActualMetros metros. "
+            "Máximo: $_radarRadioMaximoMetros metros.",
+      );
+
+      _radarActualizacionPendiente = true;
+
+      _procesarActualizacionesRadar(generacion);
+
+      _programarExpansionRadar(generacion);
+    });
+  }
+
+  // Abre una única sesión de búsqueda geográfica.
+  void _iniciarSuscripcionRadar(int generacion) {
+    if (!_radarEstaVigente(generacion)) return;
+
+    final radioMaximoKm = _radarRadioMaximoMetros / 1000.0;
+
+    print(
+      "📡 [RADAR METAX] Iniciando suscripción geográfica. "
+          "Radio máximo: $radioMaximoKm km.",
+    );
+
+    _streamSubscription = _geofireProvider
+        .getNearbyDriversByGeohash(
+      fromLatlng.latitude,
+      fromLatlng.longitude,
+      radioMaximoKm,
+    )
+        .listen(
+          (List<DocumentSnapshot> documentos) {
+        if (!_radarEstaVigente(generacion)) return;
+
+        _radarUltimosDocumentos =
+        List<DocumentSnapshot>.of(documentos);
+
+        _radarActualizacionPendiente = true;
+
+        _procesarActualizacionesRadar(generacion);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!_radarEstaVigente(generacion)) return;
+
+        _radarUltimosDocumentos.clear();
+        _radarActualizacionPendiente = true;
+
+        _procesarActualizacionesRadar(generacion);
+
+        print(
+          "⚠️ [RADAR METAX] Error en suscripción geográfica: $error",
+        );
+      },
+    );
+  }
+
+  // Filtra los conductores utilizando el radio activo del radar.
+  List<Map<String, dynamic>> _filtrarConductoresRadar() {
+    final conductores = <Map<String, dynamic>>[];
+
+    final limiteTiempo = DateTime.now().subtract(
+      const Duration(minutes: 20),
+    );
+
+    for (final documento in _radarUltimosDocumentos) {
+      try {
+        final data = documento.data();
+
+        if (data is! Map<String, dynamic>) continue;
+
+        // Solo conductores disponibles.
+        if (data['status'] != 'driver_available') continue;
+
+        final posicion = data['position'];
+
+        if (posicion is! Map) continue;
+
+        // Identificar el vehículo publicado por el conductor.
+        final vehiculoId = posicion['vehiculoId'];
+
+        if (vehiculoId is! String ||
+            vehiculoId.trim().isEmpty) {
+          continue;
+        }
+
+// Clasificación VIP publicada en Locations.
+        final esVIP = data['vip'] == true;
+
+        // Validar antigüedad de la ubicación.
+        final updatedAt = posicion['updatedAt'];
+
+        if (updatedAt is! Timestamp) continue;
+
+        if (updatedAt.toDate().isBefore(limiteTiempo)) {
+          continue;
+        }
+
+        final geopoint = posicion['geopoint'];
+
+        if (geopoint is! GeoPoint) continue;
+
+        // Calcular distancia real en metros.
+        final distanciaMetros = Geolocator.distanceBetween(
+          fromLatlng.latitude,
+          fromLatlng.longitude,
+          geopoint.latitude,
+          geopoint.longitude,
+        );
+
+        if (!distanciaMetros.isFinite ||
+            distanciaMetros > _radarRadioActualMetros) {
+          continue;
+        }
+
+        conductores.add({
+          'id': documento.id,
+          'vehiculoId': vehiculoId.trim(),
+          'vip': esVIP,
+          'distance': distanciaMetros / 1000.0,
+          'geopoint': geopoint,
+          'heading': double.tryParse(
+            data['heading']?.toString() ?? '0',
+          ) ??
+              0.0,
+        });
+      } catch (e) {
+        print(
+          "⚠️ [RADAR METAX] Error procesando "
+              "conductor ${documento.id}: $e",
+        );
+      }
+    }
+
+    // Ordenar desde el conductor más cercano.
+    conductores.sort(
+          (a, b) => (a['distance'] as double)
+          .compareTo(b['distance'] as double),
+    );
+
+    return conductores;
+  }
+
+  // Seleccionar candidatos según el servicio solicitado.
+  List<Map<String, dynamic>> _seleccionarCandidatosRadar(
+      List<Map<String, dynamic>> conductores,
+      ) {
+    return RadarDispatcher.seleccionarCandidatos(
+      conductores,
+      tipoServicio: tipoServicioSolicitado,
+      permitirStandard: _permitirStandard,
+    );
+  }
+
+  // Selecciona únicamente candidatos pendientes de notificación.
+  List<Map<String, dynamic>> _obtenerCandidatosPendientesRadar(
+      List<Map<String, dynamic>> conductores,
+      ) {
+    final candidatos = _seleccionarCandidatosRadar(conductores);
+    final ahora = DateTime.now();
+
+    return candidatos.where((candidato) {
+      final id = candidato['id'];
+
+      if (id is! String || id.trim().isEmpty) {
+        return false;
+      }
+
+      if (_radarNotificacionesEnCurso.contains(id) ||
+          _radarConductoresNotificados.contains(id) ||
+          _radarEnviosInciertos.contains(id)) {
+        return false;
+      }
+
+      final revalidarDesde = _radarRevalidarDesde[id];
+
+      if (revalidarDesde != null &&
+          ahora.isBefore(revalidarDesde)) {
+        return false;
+      }
+
+      return true;
+    }).toList();
+  }
+
+  // Valida los datos actuales del conductor antes de notificarlo.
+  Future<Map<String, dynamic>?> _validarCandidatoRadar(
+      Map<String, dynamic> candidato,
+      int generacion,
+      ) async {
+    if (!_radarEstaVigente(generacion)) return null;
+
+    final id = candidato['id'];
+    final vehiculoId = candidato['vehiculoId'];
+
+    if (id is! String || id.trim().isEmpty) return null;
+
+    if (vehiculoId is! String ||
+        vehiculoId.trim().isEmpty) {
+      return null;
+    }
+
+    final datos = await _driverProvider
+        .getDatosParaRadar(id)
+        .timeout(const Duration(seconds: 6));
+
+    if (!_radarEstaVigente(generacion)) return null;
+
+    return RadarDispatcher.validarCandidato(
+      candidato,
+      datos,
+    );
+  }
+
+
+  // Actualiza los marcadores y la lista de conductores del radar.
+  void _actualizarConductoresRadar(
+      List<Map<String, dynamic>> conductores,
+      int generacion,
+      ) {
+    if (!_radarEstaVigente(generacion)) return;
+
+    // Eliminar únicamente los marcadores de conductores.
+    markers.removeWhere(
+          (key, value) => key.value.startsWith('driver_'),
+    );
+
+    final idsConductores = <String>[];
+
+    for (final conductor in conductores) {
+      final id = conductor['id'] as String;
+      final geopoint = conductor['geopoint'] as GeoPoint;
+      final heading = conductor['heading'] as double;
+
+      idsConductores.add(id);
+
+      final markerId = MarkerId('driver_$id');
+
+      markers[markerId] = Marker(
+        markerId: markerId,
+        position: LatLng(
+          geopoint.latitude,
+          geopoint.longitude,
+        ),
+        icon: driverMarker,
+        anchor: const Offset(0.5, 0.5),
+        rotation: heading.isFinite ? heading : 0.0,
+        flat: true,
+        zIndex: 2,
+      );
+    }
+
+    nearbyDrivers = idsConductores;
+
+    conductoresEncontradosCallback?.call(
+      nearbyDrivers.length,
+    );
+
+    refresh();
+  }
+
+  // Valida y notifica un candidato sin esperar la aceptación.
+  Future<void> _notificarCandidatoRadar(
+      Map<String, dynamic> candidato,
+      int generacion,
+      ) async {
+    if (!_radarEstaVigente(generacion)) return;
+
+    final id = candidato['id'] as String;
+
+    if (_radarConductoresNotificados.contains(id) ||
+        _radarEnviosInciertos.contains(id)) {
+      return;
+    }
+
+    if (!_radarNotificacionesEnCurso.add(id)) return;
+
+    bool envioIniciado = false;
+
+    try {
+      final validado = await _validarCandidatoRadar(
+        candidato,
+        generacion,
+      );
+
+      if (!_radarEstaVigente(generacion)) return;
+
+      if (validado == null) {
+        _radarRevalidarDesde[id] =
+            DateTime.now().add(_radarIntervaloRevalidacion);
+        return;
+      }
+
+      envioIniciado = true;
+
+      final enviado = await sendNotification(
+        validado['token'] as String,
+        validado['distance'] as double,
+        esperarAceptacion: false,
+      );
+
+      if (!_radarEstaVigente(generacion)) return;
+
+      _radarRevalidarDesde.remove(id);
+
+      if (enviado) {
+        _radarConductoresNotificados.add(id);
+      } else {
+        _radarEnviosInciertos.add(id);
+      }
+    } catch (e) {
+      if (!_radarEstaVigente(generacion)) return;
+
+      if (envioIniciado) {
+        _radarEnviosInciertos.add(id);
+        _radarRevalidarDesde.remove(id);
+      } else {
+        _radarRevalidarDesde[id] =
+            DateTime.now().add(_radarIntervaloRevalidacion);
+      }
+
+      debugPrint(
+        '[RADAR METAX] Error procesando candidato: $id - $e',
+      );
+    } finally {
+      if (generacion == _radarGeneracion) {
+        _radarNotificacionesEnCurso.remove(id);
+      }
+    }
+  }
+
+  // Programa la siguiente revalidación pendiente del radar.
+  void _programarRevalidacionRadar(int generacion) {
+    if (!_radarEstaVigente(generacion)) return;
+
+    _radarTimerRevalidacion?.cancel();
+    _radarTimerRevalidacion = null;
+
+    final candidatos = _seleccionarCandidatosRadar(
+      _filtrarConductoresRadar(),
+    );
+
+    DateTime? siguiente;
+
+    for (final candidato in candidatos) {
+      final id = candidato['id'] as String;
+
+      if (_radarConductoresNotificados.contains(id) ||
+          _radarNotificacionesEnCurso.contains(id) ||
+          _radarEnviosInciertos.contains(id)) {
+        continue;
+      }
+
+      final fecha = _radarRevalidarDesde[id];
+
+      if (fecha == null) continue;
+
+      if (siguiente == null || fecha.isBefore(siguiente)) {
+        siguiente = fecha;
+      }
+    }
+
+    if (siguiente == null) return;
+
+    final espera = siguiente.difference(DateTime.now());
+
+    _radarTimerRevalidacion = Timer(
+      espera.isNegative ? Duration.zero : espera,
+          () {
+        if (!_radarEstaVigente(generacion)) return;
+
+        _radarTimerRevalidacion = null;
+        _radarActualizacionPendiente = true;
+
+        _procesarActualizacionesRadar(generacion);
+      },
+    );
+  }
+
+  // Procesa las actualizaciones pendientes del radar geográfico.
+  Future<void> _procesarActualizacionesRadar(int generacion) async {
+    if (!_radarEstaVigente(generacion)) return;
+
+    if (_radarProcesando) return;
+
+    _radarProcesando = true;
+
+    try {
+      while (_radarActualizacionPendiente &&
+          _radarEstaVigente(generacion)) {
+        _radarActualizacionPendiente = false;
+
+        final conductores = _filtrarConductoresRadar();
+
+        if (!_radarEstaVigente(generacion)) return;
+
+        _actualizarConductoresRadar(
+          conductores,
+          generacion,
+        );
+
+        final candidatos =
+        _obtenerCandidatosPendientesRadar(conductores);
+
+        await Future.wait(
+          candidatos.map(
+                (candidato) => _notificarCandidatoRadar(
+              candidato,
+              generacion,
+            ),
+          ),
+        );
+
+        if (!_radarEstaVigente(generacion)) return;
+      }
+    } catch (e) {
+      print(
+        "⚠️ [RADAR METAX] Error procesando radar: $e",
+      );
+    } finally {
+      if (generacion == _radarGeneracion) {
+        _radarProcesando = false;
+
+        _programarRevalidacionRadar(generacion);
+      }
+    }
+  }
 
   void getNearbyDrivers() {
+    _detenerRadarGeografico();
+
+    _timeoutBusqueda?.cancel();
+    _timeoutBusqueda = null;
+
     buscandoConductor = true;
     _permitirStandard = false;
 
@@ -1027,11 +1583,6 @@ class TravelInfoController{
     refresh();
 
     _deadlineBusqueda = DateTime.now().add(const Duration(seconds: 90));
-
-    _streamSubscription?.cancel();
-    _timerExpansion?.cancel();
-    _timeoutBusqueda?.cancel();
-    timerMensaje45?.cancel(); // Cancelamos timer anterior si existe
 
     _radioActual = radioDeBusqueda ?? 1.0;
 
@@ -1060,10 +1611,25 @@ class TravelInfoController{
     // =========================================================================
     // ⏰ TEMPORIZADOR DE CIERRE (90s)
     // =========================================================================
-    _timeoutBusqueda = Timer(const Duration(seconds: 90), () async {
+    final generacionBusqueda = _radarGeneracion;
+
+    _timeoutBusqueda = Timer(const Duration(seconds: 90), () {
+      if (generacionBusqueda != _radarGeneracion ||
+          serviceAccepted) {
+        return;
+      }
+
       buscandoConductor = false;
-      refresh(); // Refrescamos al finalizar
-      // ... tu lógica de cierre existente
+
+      _detenerRadarGeografico();
+
+      _timeoutBusqueda = null;
+
+      print(
+        "⏹️ [RADAR METAX] Tiempo máximo de búsqueda alcanzado.",
+      );
+
+      refresh();
     });
 
     _buscarConductores();
@@ -1531,7 +2097,7 @@ class TravelInfoController{
             if ((tipoServicioSolicitado ?? "").toLowerCase() == "vip") {
               final vehiculoData = vehiculosCache[driverId];
               if (vehiculoData == null) return;
-              final soportaVIP = vehiculoData['soportaVIP'] ?? false;
+              final soportaVIP = vehiculoData['vip'] == true;
               if (!_permitirStandard && !soportaVIP) return;
             }
 
@@ -1592,7 +2158,7 @@ class TravelInfoController{
     // 🔥 SOLO eliminar los que NO son VIP
     notifiedDrivers.removeWhere((driverId) {
       final vehiculoData = vehiculosCache[driverId];
-      final soportaVIP = vehiculoData?['soportaVIP'] ?? false;
+      final soportaVIP = vehiculoData?['vip'] == true;
 
       // 👉 eliminar SOLO los que NO son VIP
       return !soportaVIP;
@@ -1629,8 +2195,13 @@ class TravelInfoController{
         TravelInfo travelInfo = TravelInfo.fromJson(data);
 
         if (travelInfo.status == 'accepted') {
-          serviceAccepted = true; // Detener el envío de notificaciones
+          serviceAccepted = true;
           buscandoConductor = false;
+
+          _detenerRadarGeografico();
+
+          _timeoutBusqueda?.cancel();
+          _timeoutBusqueda = null;
 
           if(context.mounted){
             Navigator.pushAndRemoveUntil(
@@ -1645,10 +2216,12 @@ class TravelInfoController{
           print("🚫 [RADAR METAX] No se encontró conductor. Limpiando interfaz...");
 
           // 1. 🔥 APAGAMOS EL RADAR LOCAL Y TEMPORIZADORES DE INMEDIATO
-          _streamSubscription?.cancel();
-          _timerExpansion?.cancel();
-          _timeoutBusqueda?.cancel();
           buscandoConductor = false;
+
+          _detenerRadarGeografico();
+
+          _timeoutBusqueda?.cancel();
+          _timeoutBusqueda = null;
 
           // 2. 🔥 LE AVISAMOS A LA VISTA QUE ESTABLEZCA LOS TAXIS EN -1
           // Usaremos el -1 como código secreto para decirle a la vista: "Apaga las ondas ya mismo"
@@ -1737,11 +2310,17 @@ class TravelInfoController{
   }
 
   void detenerBusquedaLogica() {
-    print("⏹️ [CANCELAR METAX] Apagando radar de forma fulminante por cancelación.");
-    _timerExpansion?.cancel();
-    _streamSubscription?.cancel();
-    _timeoutBusqueda?.cancel();
+    print(
+      "⏹️ [CANCELAR METAX] Deteniendo radar por cancelación.",
+    );
+
     buscandoConductor = false;
+
+    _detenerRadarGeografico();
+
+    _timeoutBusqueda?.cancel();
+    _timeoutBusqueda = null;
+
     _isSendingNotifications = false;
   }
 
@@ -1948,7 +2527,11 @@ class TravelInfoController{
   Future<void> getDriverInfo(String idDriver) async {
   }
 
-  Future<bool> sendNotification(String token, double distanciaAlConductor) async {
+  Future<bool> sendNotification(
+      String token,
+      double distanciaAlConductor, {
+        bool esperarAceptacion = true,
+      }) async {
     final user = _authProvider.getUser();
     if (user == null) {
       return false;
@@ -1988,7 +2571,21 @@ class TravelInfoController{
 
     try {
       // 1. Enviamos la notificación al conductor
-      await _pushNotificationsProvider.sendMessage(token, data);
+      final enviado = await _pushNotificationsProvider.sendMessage(
+        token,
+        data,
+        timeout: esperarAceptacion
+            ? null
+            : const Duration(seconds: 6),
+      );
+
+      if (!enviado) {
+        return false;
+      }
+
+      if (!esperarAceptacion) {
+        return true;
+      }
       if (kDebugMode) {
         print('Notification sent successfully');
       }

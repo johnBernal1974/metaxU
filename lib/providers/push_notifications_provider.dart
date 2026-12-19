@@ -79,7 +79,11 @@ class PushNotificationsProvider {
     clientProvider.update(data, idUser!);
   }
 
-  Future<void> sendMessage(String to, Map<String, dynamic> data) async {
+  Future<bool> sendMessage(
+      String to,
+      Map<String, dynamic> data, {
+        Duration? timeout,
+      }) async {
     // 👑 RECOLECTOR DE SEGURIDAD NATIVO:
     // Nos aseguramos de extraer el método de pago y los apuntes reales que vengan del mapa,
     // o les ponemos el respaldo dinámico para que Kotlin nunca lea nulo.
@@ -99,7 +103,7 @@ class PushNotificationsProvider {
       print('🚀 [PUSH FINAL] Enviando datos duros al Servidor: $dataMapeada');
     }
 
-    final response = await http.post(
+    final solicitud = http.post(
       Uri.parse('https://us-central1-apptaxi-e641d.cloudfunctions.net/sendPushToDriver'),
       headers: <String, String>{
         'Content-Type': 'application/json',
@@ -115,11 +119,21 @@ class PushNotificationsProvider {
         "ttlSeconds": 25,
       }),
     );
+    final response = timeout == null
+        ? await solicitud
+        : await solicitud.timeout(timeout);
 
     if (response.statusCode == 200) {
-      if (kDebugMode) print('✅ Mensaje enviado con éxito: ${response.body}');
-    } else {
-      if (kDebugMode) print('❌ Error en el servidor ${response.statusCode}: ${response.body}');
+      if (kDebugMode) {
+        print('✅ Mensaje enviado con éxito: ${response.body}');
+      }
+      return true;
     }
+
+    if (kDebugMode) {
+      print('❌ Error en el servidor ${response.statusCode}: ${response.body}');
+    }
+
+    return false;
   }
 }

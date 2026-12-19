@@ -5,13 +5,28 @@ class RadarDispatcher {
         required String tipoServicio,
         required bool permitirStandard,
       }) {
-    final requiereVIP =
-        tipoServicio.trim().toLowerCase() == 'vip' &&
-            !permitirStandard;
+    final tipo = tipoServicio.trim().toLowerCase();
 
-    return conductores.where((conductor) {
-      return !requiereVIP || conductor['vip'] == true;
-    }).toList();
+    if (permitirStandard || tipo == 'standard') {
+      return conductores.toList();
+    }
+
+    if (tipo == 'vip') {
+      return conductores.where((conductor) {
+        return conductor['vip'] == true;
+      }).toList();
+    }
+
+    if (tipo == 'yellowwoman') {
+      return conductores.where((conductor) {
+        final genero = conductor['genero'];
+
+        return genero is String &&
+            genero.trim().toLowerCase() == 'femenino';
+      }).toList();
+    }
+
+    return [];
   }
 
   // Valida los datos actuales del conductor.

@@ -105,6 +105,130 @@ void main() {
     });
   });
 
+  group('Seleccion de categorias por genero', () {
+    final hombreStandard = {
+      ...standard,
+      'genero': 'Masculino',
+    };
+
+    final hombreVip = {
+      ...vip,
+      'genero': 'Masculino',
+    };
+
+    final mujerStandard = {
+      ...standard,
+      'id': 'conductora_1',
+      'genero': 'Femenino',
+    };
+
+    final mujerVip = {
+      ...vip,
+      'id': 'conductora_2',
+      'genero': 'Femenino',
+    };
+
+    final conductores = [
+      hombreStandard,
+      hombreVip,
+      mujerStandard,
+      mujerVip,
+      standard,
+      vip,
+    ];
+
+    test('Yellow Woman admite conductoras Standard', () {
+      final resultado = RadarDispatcher.seleccionarCandidatos(
+        [mujerStandard],
+        tipoServicio: 'yellowwoman',
+        permitirStandard: false,
+      );
+
+      expect(resultado, [mujerStandard]);
+    });
+
+    test('Yellow Woman admite conductoras VIP', () {
+      final resultado = RadarDispatcher.seleccionarCandidatos(
+        [mujerVip],
+        tipoServicio: 'yellowwoman',
+        permitirStandard: false,
+      );
+
+      expect(resultado, [mujerVip]);
+    });
+
+    test('Yellow Woman excluye conductores masculinos', () {
+      final resultado = RadarDispatcher.seleccionarCandidatos(
+        [hombreStandard, hombreVip],
+        tipoServicio: 'yellowwoman',
+        permitirStandard: false,
+      );
+
+      expect(resultado, isEmpty);
+    });
+
+    test('Yellow Woman excluye genero ausente o invalido', () {
+      final resultado = RadarDispatcher.seleccionarCandidatos(
+        [
+          standard,
+          vip,
+          {...standard, 'genero': null},
+          {...standard, 'genero': ''},
+          {...standard, 'genero': 123},
+        ],
+        tipoServicio: 'yellowwoman',
+        permitirStandard: false,
+      );
+
+      expect(resultado, isEmpty);
+    });
+
+    test('Yellow Woman reconoce mayusculas y espacios', () {
+      final candidata = {
+        ...mujerStandard,
+        'genero': ' FEMENINO ',
+      };
+
+      final resultado = RadarDispatcher.seleccionarCandidatos(
+        [candidata],
+        tipoServicio: ' YellowWoman ',
+        permitirStandard: false,
+      );
+
+      expect(resultado, [candidata]);
+    });
+
+    test('Standard admite todos los generos y categorias', () {
+      final resultado = RadarDispatcher.seleccionarCandidatos(
+        conductores,
+        tipoServicio: 'standard',
+        permitirStandard: false,
+      );
+
+      expect(resultado, conductores);
+    });
+
+    test('VIP admite ambos generos si el vehiculo es VIP', () {
+      final resultado = RadarDispatcher.seleccionarCandidatos(
+        conductores,
+        tipoServicio: 'vip',
+        permitirStandard: false,
+      );
+
+      expect(resultado, [hombreVip, mujerVip, vip]);
+    });
+
+    test('Yellow Woman admite Standard cuando esta autorizado', () {
+      final resultado = RadarDispatcher.seleccionarCandidatos(
+        conductores,
+        tipoServicio: 'yellowwoman',
+        permitirStandard: true,
+      );
+
+      expect(resultado, conductores);
+    });
+  });
+
   group('Validacion de candidatos', () {
     test('Conductor disponible es validado', () {
       final resultado = RadarDispatcher.validarCandidato(

@@ -1257,6 +1257,7 @@ class TravelInfoController{
           'id': documento.id,
           'vehiculoId': vehiculoId.trim(),
           'vip': esVIP,
+          'genero': data['09_Genero'],
           'distance': distanciaMetros / 1000.0,
           'geopoint': geopoint,
           'heading': double.tryParse(

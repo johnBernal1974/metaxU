@@ -970,7 +970,6 @@ class TravelInfoController{
     recargoNocturno = 0;
     recargoDominical = 0;
     recargoAeropuerto = 0;
-    recargoYellowWoman = 0;
 
     final ahora = DateTime.now();
 
@@ -995,16 +994,10 @@ class TravelInfoController{
       recargoAeropuerto = 3000;
     }
 
-    /// 💛 YELLOW WOMAN
-    if (esYellowWoman) {
-      recargoYellowWoman = 4000;
-    }
-
     return
       recargoNocturno +
           recargoDominical +
-          recargoAeropuerto +
-          recargoYellowWoman;
+          recargoAeropuerto;
   }
 
 

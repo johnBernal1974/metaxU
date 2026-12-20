@@ -60,6 +60,7 @@ class _ClientTravelInfoPageState
   String _tipoServicioSeleccionado = 'standard'; // 'standard' | 'vip'
 
   int _valorVipExtra = 0;
+  int _valorYellowWomanExtra = 0;
   bool _cargandoValorVip = false;
 
   Timer? _timerBusqueda;
@@ -186,27 +187,32 @@ class _ClientTravelInfoPageState
 
       final snap = await FirebaseFirestore.instance
           .collection('Prices')
-          .limit(1)
+          .doc('info')
           .get();
 
-      if (snap.docs.isNotEmpty) {
-        final data = snap.docs.first.data();
-        final raw = data['valor_vip'];
+      final data = snap.data();
 
-        int parsed = 0;
-        if (raw is int) parsed = raw;
-        if (raw is double) parsed = raw.toInt();
-        if (raw is String) parsed = int.tryParse(raw) ?? 0;
+      final vip = int.tryParse(
+        data?['valor_vip']?.toString() ?? '',
+      ) ?? 0;
 
-        if (mounted) {
-          setState(() => _valorVipExtra = parsed);
-        }
-      } else {
-        // Si no hay docs, queda en 0
-        if (mounted) setState(() => _valorVipExtra = 0);
+      final yellowWoman = int.tryParse(
+        data?['valor_yellow_woman']?.toString() ?? '',
+      ) ?? 0;
+
+      if (mounted) {
+        setState(() {
+          _valorVipExtra = vip > 0 ? vip : 0;
+          _valorYellowWomanExtra = yellowWoman > 0 ? yellowWoman : 0;
+        });
       }
     } catch (_) {
-      if (mounted) setState(() => _valorVipExtra = 0);
+      if (mounted) {
+        setState(() {
+          _valorVipExtra = 0;
+          _valorYellowWomanExtra = 0;
+        });
+      }
     } finally {
       _cargandoValorVip = false;
     }
@@ -231,14 +237,16 @@ class _ClientTravelInfoPageState
 
         : _controller.total!.toInt();
     final esVip = _tipoServicioSeleccionado == 'vip';
+    final esYellowWoman = _tipoServicioSeleccionado == 'yellowwoman';
 
-    tarifa =
+    _controller.recargoYellowWoman =
+    esYellowWoman ? _valorYellowWomanExtra.toDouble() : 0.0;
 
-    base == null
-
+    tarifa = base == null
         ? null
-
-        : base + (esVip ? _valorVipExtra : 0);
+        : base +
+        (esVip ? _valorVipExtra : 0) +
+        _controller.recargoYellowWoman.toInt();
 
     if (tarifa == null) {
 
@@ -611,11 +619,15 @@ class _ClientTravelInfoPageState
 
     if (tarifa == null) return;
 
+    final recargoVip =
+    _tipoServicioSeleccionado == 'vip' ? _valorVipExtra : 0;
+
     final tarifaBase = tarifa!
         - _controller.recargoNocturno.toInt()
         - _controller.recargoDominical.toInt()
         - _controller.recargoAeropuerto.toInt()
-        - _controller.recargoYellowWoman.toInt();
+        - _controller.recargoYellowWoman.toInt()
+        - recargoVip;
 
     showModalBottomSheet(
 
@@ -697,10 +709,15 @@ class _ClientTravelInfoPageState
                   _controller.recargoAeropuerto.toInt(),
                 ),
 
-              if (_controller.recargoYellowWoman > 0)
-
+              if (recargoVip > 0)
                 _itemTarifa(
-                  '💛 YellowWoman',
+                  '👑 Recargo VIP',
+                  recargoVip,
+                ),
+
+              if (_controller.recargoYellowWoman > 0)
+                _itemTarifa(
+                  '💛 Yellow Woman',
                   _controller.recargoYellowWoman.toInt(),
                 ),
 
@@ -1092,6 +1109,7 @@ class _ClientTravelInfoPageState
                               _controller.recargoDominical > 0 ||
                               _controller.recargoAeropuerto > 0 ||
                               _controller.recargoYellowWoman > 0 ||
+                              (_tipoServicioSeleccionado == 'vip' && _valorVipExtra > 0) ||
                               descuentoPromocion > 0;
 
                       if (tieneDetalles) {
@@ -1144,6 +1162,7 @@ class _ClientTravelInfoPageState
                               _controller.recargoDominical > 0 ||
                               _controller.recargoAeropuerto > 0 ||
                               _controller.recargoYellowWoman > 0 ||
+                              (_tipoServicioSeleccionado == 'vip' && _valorVipExtra > 0) ||
                               descuentoPromocion > 0) ...[
                             SizedBox(height: 5.r),
                             Row(
@@ -1519,7 +1538,11 @@ class _ClientTravelInfoPageState
         child: InkWell(
           borderRadius: BorderRadius.circular(16.r),
           onTap: () {
-            if (!mounted || id != 'standard') return;
+            if (!mounted) return;
+
+            if (id == 'vip' && _valorVipExtra <= 0) return;
+
+            if (id == 'yellowwoman' && _valorYellowWomanExtra <= 0) return;
 
             setState(() {
               _tipoServicioSeleccionado = id;

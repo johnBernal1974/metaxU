@@ -61,6 +61,9 @@ class _ClientTravelInfoPageState
 
   int _valorVipExtra = 0;
   int _valorYellowWomanExtra = 0;
+
+  bool _vipHabilitado = false;
+  bool _yellowWomanHabilitado = false;
   bool _cargandoValorVip = false;
 
   Timer? _timerBusqueda;
@@ -203,7 +206,23 @@ class _ClientTravelInfoPageState
       if (mounted) {
         setState(() {
           _valorVipExtra = vip > 0 ? vip : 0;
-          _valorYellowWomanExtra = yellowWoman > 0 ? yellowWoman : 0;
+          _valorYellowWomanExtra =
+          yellowWoman > 0 ? yellowWoman : 0;
+
+          _vipHabilitado =
+              data?['vip_habilitado'] == true &&
+                  _valorVipExtra > 0;
+
+          _yellowWomanHabilitado =
+              data?['yellow_woman_habilitado'] == true &&
+                  _valorYellowWomanExtra > 0;
+
+          if ((_tipoServicioSeleccionado == 'vip' &&
+              !_vipHabilitado) ||
+              (_tipoServicioSeleccionado == 'yellowwoman' &&
+                  !_yellowWomanHabilitado)) {
+            _tipoServicioSeleccionado = 'standard';
+          }
         });
       }
     } catch (_) {
@@ -211,6 +230,11 @@ class _ClientTravelInfoPageState
         setState(() {
           _valorVipExtra = 0;
           _valorYellowWomanExtra = 0;
+
+          _vipHabilitado = false;
+          _yellowWomanHabilitado = false;
+
+          _tipoServicioSeleccionado = 'standard';
         });
       }
     } finally {
@@ -1477,20 +1501,24 @@ class _ClientTravelInfoPageState
           descripcion: 'Práctico y económico',
           imagen: 'assets/taxi_standard.png',
         ),
-        SizedBox(height: 6.r),
-        _buildTipoServicioItem(
-          id: 'vip',
-          titulo: 'VIP',
-          descripcion: 'Mayor comodidad',
-          imagen: 'assets/taxi_vip.png',
-        ),
-        SizedBox(height: 6.r),
-        _buildTipoServicioItem(
-          id: 'yellowwoman',
-          titulo: 'Yellow Woman',
-          descripcion: 'Viaja con una conductora',
-          imagen: 'assets/taxi_yellow_woman.png',
-        ),
+        if (_vipHabilitado) ...[
+          SizedBox(height: 6.r),
+          _buildTipoServicioItem(
+            id: 'vip',
+            titulo: 'VIP',
+            descripcion: 'Mayor comodidad',
+            imagen: 'assets/taxi_vip.png',
+          ),
+        ],
+        if (_yellowWomanHabilitado) ...[
+          SizedBox(height: 6.r),
+          _buildTipoServicioItem(
+            id: 'yellowwoman',
+            titulo: 'Yellow Woman',
+            descripcion: 'Viaja con una conductora',
+            imagen: 'assets/taxi_yellow_woman.png',
+          ),
+        ],
       ],
     );
   }

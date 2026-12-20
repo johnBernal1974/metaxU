@@ -116,6 +116,8 @@ class TravelInfoController{
   bool _permitirStandard = false;
 
   bool yaIntentoTodosLosVIP = false;
+  bool busquedaEspecialAgotada = false;
+  String _solicitudIdActual = '';
 
   double _radioActual = 0.0;
   double _radioMaximo = 2.0;
@@ -559,36 +561,37 @@ class TravelInfoController{
     apuntesAlConductor = "";
   }
 
-  Future<void> deleteTravelInfo() async {
+  Future<bool> deleteTravelInfo() async {
     try {
-      // Obtener el ID del cliente actual
-      String currentUserId = _authProvider.getUser()!.uid;
+      final user = _authProvider.getUser();
 
-      // Obtener el documento del viaje usando el ID del cliente
-      DocumentSnapshot travelInfoSnapshot = await _firestore.collection('TravelInfo').doc(currentUserId).get();
+      if (user == null) return false;
 
-      // Verificar si el documento existe
-      if (travelInfoSnapshot.exists) {
-        // Hacer un casting del resultado a Map<String, dynamic>
-        Map<String, dynamic> travelInfoData = travelInfoSnapshot.data() as Map<String, dynamic>;
+      final ref = _firestore
+          .collection('TravelInfo')
+          .doc(user.uid);
 
-        // Obtener el estado del viaje
-        String status = travelInfoData['status'] ?? '';
+      return await _firestore.runTransaction<bool>((transaction) async {
+        final snapshot = await transaction.get(ref);
 
-        // Verificar si el estado es 'created'
-        if (status == 'created') {
-          // Borrar el documento
-          await _firestore.collection('TravelInfo').doc(currentUserId).delete();
+        if (!snapshot.exists) return true;
+
+        final status = snapshot.data()?['status'];
+
+        if (status != 'created' && status != 'no_driver_found') {
+          return false;
         }
-      } else {
-        if (kDebugMode) {
-          print('El documento no existe.');
-        }
-      }
+
+        transaction.delete(ref);
+
+        return true;
+      });
     } catch (e) {
       if (kDebugMode) {
         print('Error al borrar el documento: $e');
       }
+
+      return false;
     }
   }
 
@@ -1578,6 +1581,7 @@ class TravelInfoController{
 
     buscandoConductor = true;
     _permitirStandard = false;
+    busquedaEspecialAgotada = false;
 
     nearbyDrivers.clear();
     notifiedDrivers.clear();
@@ -1611,10 +1615,12 @@ class TravelInfoController{
     });
 
     _timeoutBusqueda = Timer(const Duration(seconds: 90), () {
-      if (generacionBusqueda != _radarGeneracion ||
-          serviceAccepted) {
-        return;
-      }
+      if (generacionBusqueda != _radarGeneracion || serviceAccepted) return;
+
+      final tipo = tipoServicioSolicitado.trim().toLowerCase();
+
+      busquedaEspecialAgotada =
+          tipo == 'vip' || tipo == 'yellowwoman';
 
       buscandoConductor = false;
 
@@ -2187,6 +2193,9 @@ class TravelInfoController{
 
 
   void _checkDriverResponse() {
+    _streamStatusSuscription?.cancel();
+    _streamStatusSuscription = null;
+
     Stream<DocumentSnapshot> stream = _travelInfoProvider.getByIdStream(_authProvider.getUser()!.uid);
     _streamStatusSuscription = stream.listen((DocumentSnapshot document) {
       if (document.exists && document.data() != null) {
@@ -2212,6 +2221,21 @@ class TravelInfoController{
         }
 
         if (travelInfo.status == 'no_driver_found' && _tiempoAgotado()) {
+
+          final tipo = tipoServicioSolicitado.trim().toLowerCase();
+
+          if (tipo == 'vip' || tipo == 'yellowwoman') {
+            busquedaEspecialAgotada = true;
+            buscandoConductor = false;
+
+            _detenerRadarGeografico();
+
+            _timeoutBusqueda?.cancel();
+            _timeoutBusqueda = null;
+
+            refresh();
+            return;
+          }
           print("🚫 [RADAR METAX] No se encontró conductor. Limpiando interfaz...");
 
           // 1. 🔥 APAGAMOS EL RADAR LOCAL Y TEMPORIZADORES DE INMEDIATO
@@ -2441,8 +2465,11 @@ class TravelInfoController{
       return false;
     }
 
+    final solicitudId = _firestore.collection('TravelInfo').doc().id;
+
     final travelInfo = TravelInfo(
       id: user.uid,
+      solicitudId: solicitudId,
       status: 'created',
       idDriver: "",
       from: from,
@@ -2492,6 +2519,8 @@ class TravelInfoController{
     );
 
     await _travelInfoProvider.create(travelInfo);
+
+    _solicitudIdActual = solicitudId;
 
     // 2. 🔥 CONSULTA IN SITU PARA TRAER EL TIEMPO SIN QUEMARLO:
     try {
@@ -2549,6 +2578,7 @@ class TravelInfoController{
           : 'normal',
 
       'idClient': user.uid,
+      'solicitudId': _solicitudIdActual,
       'origin': from,
       'originLat': fromLatlng.latitude.toString(),
       'originLng': fromLatlng.longitude.toString(),

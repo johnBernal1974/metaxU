@@ -209,13 +209,9 @@ class _ClientTravelInfoPageState
           _valorYellowWomanExtra =
           yellowWoman > 0 ? yellowWoman : 0;
 
-          _vipHabilitado =
-              data?['vip_habilitado'] == true &&
-                  _valorVipExtra > 0;
+          _vipHabilitado = data?['vip_habilitado'] == true && _valorVipExtra > 0;
 
-          _yellowWomanHabilitado =
-              data?['yellow_woman_habilitado'] == true &&
-                  _valorYellowWomanExtra > 0;
+          _yellowWomanHabilitado = data?['yellow_woman_habilitado'] == true && _valorYellowWomanExtra > 0;
 
           if ((_tipoServicioSeleccionado == 'vip' &&
               !_vipHabilitado) ||
@@ -2259,6 +2255,140 @@ class _ClientTravelInfoPageState
       const Duration(seconds: 1),
           (timer) async {
 
+            if (!mounted || !timer.isActive) return;
+
+            if (_controller.busquedaEspecialAgotada &&
+                !_controller.serviceAccepted) {
+
+              timer.cancel();
+              _controller.busquedaEspecialAgotada = false;
+
+              final esVip = _tipoServicioSeleccionado == 'vip';
+
+              final buscarStandard = await showDialog<bool>(
+                context: context,
+                barrierDismissible: false,
+                builder: (dialogContext) {
+                  return AlertDialog(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    title: Text(
+                      esVip
+                          ? 'Sin vehículos VIP'
+                          : 'Sin conductoras disponibles',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    content: Text(
+                      esVip
+                          ? 'No encontramos vehículos VIP disponibles.\n\n¿Deseas buscar un servicio estándar?'
+                          : 'No encontramos conductoras disponibles.\n\n¿Deseas buscar un servicio estándar?',
+                      textAlign: TextAlign.center,
+                    ),
+                    actionsAlignment: MainAxisAlignment.center,
+                    actions: [
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primary,
+                            foregroundColor: Colors.black,
+                          ),
+                          onPressed: () {
+                            Navigator.pop(dialogContext, true);
+                          },
+                          child: const Text(
+                            'Buscar servicio estándar',
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: TextButton(
+                          onPressed: () {
+                            Navigator.pop(dialogContext, false);
+                          },
+                          child: const Text('Cancelar'),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              );
+
+              if (!mounted || _controller.serviceAccepted) return;
+
+              final solicitudEliminada =
+              await _controller.deleteTravelInfo();
+
+              if (!mounted || _controller.serviceAccepted) return;
+
+              if (!solicitudEliminada) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'No pudimos cerrar la solicitud anterior.',
+                    ),
+                  ),
+                );
+
+                return;
+              }
+
+              if (buscarStandard != true) {
+                setState(() {
+                  isVisibleTarjetaSolicitandoConductor = false;
+                  _isSearching = false;
+                });
+
+                return;
+              }
+
+              final base = _controller.total!.toInt();
+
+              final tarifaStandard =
+              (base - descuentoPromocion).clamp(0, base).toInt();
+
+              setState(() {
+                _tipoServicioSeleccionado = 'standard';
+                _controller.recargoYellowWoman = 0.0;
+              });
+
+              final viajeCreado = await _controller.createTravelInfo(
+                tipoServicio: 'standard',
+                valorVipExtra: 0,
+                tarifaFinal: tarifaStandard,
+                metodoPago: _metodoPagoSeleccionado,
+                caracteristicaVehiculo: _caracteristicaSeleccionada,
+                recargoNocturno: _controller.recargoNocturno,
+                recargoDominical: _controller.recargoDominical,
+                recargoAeropuerto: _controller.recargoAeropuerto,
+                recargoYellowWoman: 0.0,
+                promocionId: promocionAplicada?.id,
+                descuentoPromocion: descuentoPromocion,
+                tarifaOriginal: base,
+              );
+
+              if (!mounted || _controller.serviceAccepted) return;
+
+              if (!viajeCreado) {
+                setState(() {
+                  isVisibleTarjetaSolicitandoConductor = false;
+                  _isSearching = false;
+                });
+
+                return;
+              }
+
+              _controller.getNearbyDrivers();
+              _startSearch();
+
+              return;
+            }
+
         // =========================================================================
         // 🛑 🔥 APAGADOR GLOBAL: Si el controlador detuvo el radar, matamos el timer
         // =========================================================================
@@ -2294,102 +2424,6 @@ class _ClientTravelInfoPageState
           timer.cancel();
           return;
         }
-
-        /// 🔥 SIN VIP
-        if (_tipoServicioSeleccionado == "vip" &&
-            _controller.yaIntentoTodosLosVIP &&
-            !_controller.serviceAccepted) {
-
-          print("⚠️ No hay VIP reales → mostrar opción");
-          _controller.yaIntentoTodosLosVIP = false;
-
-          if (!mounted) return;
-
-          showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (context) {
-              return AlertDialog(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                title: const Text(
-                  "Sin vehículos VIP",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                content: const Text(
-                  "No encontramos vehículos VIP disponibles.\n\n¿Deseas buscar un servicio estándar?",
-                  textAlign: TextAlign.center,
-                ),
-                actionsAlignment: MainAxisAlignment.center,
-                actions: [
-                  /// 🔥 STANDARD
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primary,
-                        foregroundColor: Colors.black,
-                      ),
-                      onPressed: () async {
-                        Navigator.pop(context);
-                        print("🔁 Usuario acepta estándar");
-                        await _controller.deleteTravelInfo();
-                        final base = _controller.total?.toInt() ?? 0;
-
-                        await _controller.createTravelInfo(
-                          tipoServicio: "standard",
-                          valorVipExtra: 0,
-                          tarifaFinal: base,
-                          metodoPago: _metodoPagoSeleccionado,
-                          caracteristicaVehiculo: _caracteristicaSeleccionada,
-                          recargoNocturno: _controller.recargoNocturno,
-                          recargoDominical: _controller.recargoDominical,
-                          recargoAeropuerto: _controller.recargoAeropuerto,
-                          recargoYellowWoman: _controller.recargoYellowWoman,
-                        );
-
-                        _reintentosBusqueda = 0;
-                        _controller.getNearbyDrivers();
-
-                        Future.delayed(
-                          const Duration(milliseconds: 1500),
-                              () {
-                            if (!mounted) return;
-                            _startSearch();
-                          },
-                        );
-                      },
-                      child: const Text("Buscar servicio estándar"),
-                    ),
-                  ),
-
-                  /// 🔴 CANCELAR
-                  SizedBox(
-                    width: double.infinity,
-                    child: TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _controller.deleteTravelInfo();
-                        _timerBusqueda?.cancel();
-                        setState(() {
-                          isVisibleTarjetaSolicitandoConductor = false;
-                          _isSearching = false;
-                        });
-                      },
-                      child: const Text("Cancelar"),
-                    ),
-                  ),
-                ],
-              );
-            },
-          );
-          return;
-        }
-
         /// 🔥 CICLOS
         _reintentosBusqueda++;
       },

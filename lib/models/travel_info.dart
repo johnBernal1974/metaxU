@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 class TravelInfo {
   String id;
+  String solicitudId;
   String status;
   String idDriver;
   String from;
@@ -46,6 +47,7 @@ class TravelInfo {
 
   TravelInfo({
     required this.id,
+    this.solicitudId = '',
     required this.status,
     required this.idDriver,
     required this.from,
@@ -87,6 +89,7 @@ class TravelInfo {
 
   factory TravelInfo.fromJson(Map<String, dynamic> json) => TravelInfo(
     id: json["id"],
+    solicitudId: json["solicitudId"] ?? '',
     status: json["status"],
     idDriver: json["idDriver"],
     from: json["from"],
@@ -141,6 +144,7 @@ class TravelInfo {
 
   Map<String, dynamic> toJson() => {
     "id": id,
+    "solicitudId": solicitudId,
     "status": status,
     "idDriver": idDriver,
     "from": from,

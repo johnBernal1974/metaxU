@@ -897,7 +897,7 @@ class _ClientTravelInfoPageState
     return Container(
       width: double.infinity,
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.65,
+        maxHeight: MediaQuery.of(context).size.height * 0.75,
       ),
       decoration: BoxDecoration(
         color: blanco,
@@ -1029,168 +1029,141 @@ class _ClientTravelInfoPageState
 
           const SizedBox(height: 5),
 
-          /// DISTANCIA, DURACIÓN Y TARIFA
+          /// DISTANCIA, DURACIÓN Y DETALLES
           Padding(
             padding: EdgeInsets.symmetric(
               horizontal: 20.r,
-              vertical: 12.r,
+              vertical: 8.r,
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.route_rounded,
-                        size: 19.r,
-                        color: gris,
-                      ),
-                      SizedBox(height: 5.r),
-                      Text(
-                        'Distancia',
-                        style: TextStyle(
-                          fontSize: 10.r,
-                          color: gris,
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: 10.r,
+                vertical: 8.r,
+              ),
+              decoration: BoxDecoration(
+                color: grisClaro.withOpacity(0.45),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.route_rounded,
+                              size: 14.r,
+                              color: gris,
+                            ),
+                            SizedBox(width: 4.r),
+                            Text(
+                              'Distancia',
+                              style: TextStyle(
+                                fontSize: 10.r,
+                                color: gris,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      Text(
-                        _controller.km ?? '',
-                        style: TextStyle(
-                          fontSize: 15.r,
-                          fontWeight: FontWeight.w800,
-                          color: negro,
+                        SizedBox(height: 3.r),
+                        Text(
+                          _controller.km ?? '',
+                          style: TextStyle(
+                            fontSize: 14.r,
+                            fontWeight: FontWeight.w800,
+                            color: negro,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                Container(
-                  width: 1,
-                  height: 48.r,
-                  color: grisClaro,
-                ),
-                SizedBox(width: 12.r),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.schedule_rounded,
-                        size: 19.r,
-                        color: gris,
-                      ),
-                      SizedBox(height: 5.r),
-                      Text(
-                        'Duración',
-                        style: TextStyle(
-                          fontSize: 10.r,
-                          color: gris,
-                        ),
-                      ),
-                      Text(
-                        _controller.min ?? '',
-                        style: TextStyle(
-                          fontSize: 15.r,
-                          fontWeight: FontWeight.w800,
-                          color: negro,
-                        ),
-                      ),
-                    ],
+                  Container(
+                    width: 1,
+                    height: 30.r,
+                    color: grisMedio,
                   ),
-                ),
-                SizedBox(width: 8.r),
-                Flexible(
-                  flex: 2,
-                  child: GestureDetector(
-                    onTap: () {
-                      final tieneDetalles =
-                          _controller.recargoNocturno > 0 ||
-                              _controller.recargoDominical > 0 ||
-                              _controller.recargoAeropuerto > 0 ||
-                              _controller.recargoYellowWoman > 0 ||
-                              (_tipoServicioSeleccionado == 'vip' && _valorVipExtra > 0) ||
-                              descuentoPromocion > 0;
-
-                      if (tieneDetalles) {
-                        _mostrarDetalleTarifa();
-                      }
-                    },
-                    child: Container(
+                  SizedBox(width: 10.r),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 14.r,
+                              color: gris,
+                            ),
+                            SizedBox(width: 4.r),
+                            Text(
+                              'Duración',
+                              style: TextStyle(
+                                fontSize: 10.r,
+                                color: gris,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 3.r),
+                        Text(
+                          _controller.min ?? '',
+                          style: TextStyle(
+                            fontSize: 14.r,
+                            fontWeight: FontWeight.w800,
+                            color: negro,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 30.r,
+                    color: grisMedio,
+                  ),
+                  SizedBox(width: 8.r),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8.r),
+                    onTap: tarifa == null
+                        ? null
+                        : _mostrarDetalleTarifa,
+                    child: Padding(
                       padding: EdgeInsets.symmetric(
-                        horizontal: 12.r,
-                        vertical: 10.r,
+                        horizontal: 4.r,
+                        vertical: 12.r,
                       ),
-                      decoration: BoxDecoration(
-                        color: primary.withOpacity(0.14),
-                        borderRadius: BorderRadius.circular(14.r),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          Icon(
+                            Icons.receipt_long_rounded,
+                            size: 16.r,
+                            color: negroLetras,
+                          ),
+                          SizedBox(width: 4.r),
                           Text(
-                            descuentoPromocion > 0
-                                ? 'Total con promoción'
-                                : 'Total del viaje',
-                            textAlign: TextAlign.end,
+                            'Detalles de tarifa',
                             style: TextStyle(
-                              fontSize: 10.r,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 11.r,
+                              fontWeight: FontWeight.w700,
                               color: negroLetras,
                             ),
                           ),
-                          SizedBox(height: 4.r),
-                          Text(
-                            tarifa == null
-                                ? 'Calculando...'
-                                : tarifaFinalConDescuento <= 0 &&
-                                descuentoPromocion > 0
-                                ? 'Gratis 🎉'
-                                : formattedTarifaFinal,
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              fontSize: tarifa == null ? 13.r : 20.r,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.5,
-                              color: descuentoPromocion > 0
-                                  ? Colors.green.shade700
-                                  : negro,
-                            ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 16.r,
+                            color: negroLetras,
                           ),
-                          if (_controller.recargoNocturno > 0 ||
-                              _controller.recargoDominical > 0 ||
-                              _controller.recargoAeropuerto > 0 ||
-                              _controller.recargoYellowWoman > 0 ||
-                              (_tipoServicioSeleccionado == 'vip' && _valorVipExtra > 0) ||
-                              descuentoPromocion > 0) ...[
-                            SizedBox(height: 5.r),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.receipt_long_rounded,
-                                  size: 12.r,
-                                  color: negroLetras,
-                                ),
-                                SizedBox(width: 4.r),
-                                Text(
-                                  'Ver detalles',
-                                  style: TextStyle(
-                                    fontSize: 10.r,
-                                    fontWeight: FontWeight.w600,
-                                    color: negroLetras,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
                         ],
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           SizedBox(height: 8.r),
@@ -1502,21 +1475,21 @@ class _ClientTravelInfoPageState
           id: 'standard',
           titulo: 'Standard',
           descripcion: 'Práctico y económico',
-          icono: Icons.local_taxi_rounded,
+          imagen: 'assets/taxi_standard.png',
         ),
-        SizedBox(height: 8.r),
+        SizedBox(height: 6.r),
         _buildTipoServicioItem(
           id: 'vip',
           titulo: 'VIP',
           descripcion: 'Mayor comodidad',
-          icono: Icons.workspace_premium_rounded,
+          imagen: 'assets/taxi_vip.png',
         ),
-        SizedBox(height: 8.r),
+        SizedBox(height: 6.r),
         _buildTipoServicioItem(
           id: 'yellowwoman',
           titulo: 'Yellow Woman',
           descripcion: 'Viaja con una conductora',
-          icono: Icons.shield_outlined,
+          imagen: 'assets/taxi_yellow_woman.png',
         ),
       ],
     );
@@ -1526,9 +1499,40 @@ class _ClientTravelInfoPageState
     required String id,
     required String titulo,
     required String descripcion,
-    required IconData icono,
+    required String imagen,
   }) {
     final seleccionado = _tipoServicioSeleccionado == id;
+
+    final base = _controller.total?.toInt();
+
+    final recargo = id == 'vip'
+        ? _valorVipExtra
+        : id == 'yellowwoman'
+        ? _valorYellowWomanExtra
+        : 0;
+
+    final disponible = id == 'standard' || recargo > 0;
+
+    final tieneBono =
+        disponible && base != null && descuentoPromocion > 0;
+
+    final precioOriginal = base == null
+        ? null
+        : base + recargo;
+
+    final precioFinal = base == null
+        ? null
+        : (base + recargo - descuentoPromocion)
+        .clamp(0, base + recargo)
+        .toInt();
+
+    final textoPrecio = !disponible
+        ? 'No disponible'
+        : precioFinal == null
+        ? 'Calculando...'
+        : precioFinal == 0 && descuentoPromocion > 0
+        ? 'Gratis'
+        : FormatUtils.formatCurrency(precioFinal);
 
     return Semantics(
       button: true,
@@ -1536,7 +1540,7 @@ class _ClientTravelInfoPageState
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16.r),
+          borderRadius: BorderRadius.circular(12.r),
           onTap: () {
             if (!mounted) return;
 
@@ -1552,53 +1556,43 @@ class _ClientTravelInfoPageState
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOut,
             width: double.infinity,
-            padding: EdgeInsets.all(12.r),
+            padding: EdgeInsets.symmetric(
+              horizontal: 10.r,
+              vertical: 8.r,
+            ),
             decoration: BoxDecoration(
               color: seleccionado
                   ? primary.withOpacity(0.10)
                   : blanco,
-              borderRadius: BorderRadius.circular(16.r),
+              borderRadius: BorderRadius.circular(12.r),
               border: Border.all(
-                color: seleccionado
-                    ? primary
-                    : grisClaro,
+                color: seleccionado ? primary : grisClaro,
                 width: seleccionado ? 1.8 : 1.0,
               ),
             ),
             child: Row(
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 52.r,
-                  height: 52.r,
-                  decoration: BoxDecoration(
-                    color: seleccionado
-                        ? primary.withOpacity(0.22)
-                        : grisClaro.withOpacity(0.65),
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                  child: Icon(
-                    icono,
-                    size: 28.r,
-                    color: negro,
-                  ),
+                Image.asset(
+                  imagen,
+                  width: 76.r,
+                  height: 40.r,
+                  fit: BoxFit.contain,
                 ),
-                SizedBox(width: 12.r),
+                SizedBox(width: 8.r),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         titulo,
                         style: TextStyle(
-                          fontSize: 15.r,
+                          fontSize: 14.r,
                           fontWeight: FontWeight.w800,
                           color: negro,
                         ),
                       ),
-                      SizedBox(height: 4.r),
+                      SizedBox(height: 2.r),
                       Text(
                         descripcion,
                         style: TextStyle(
@@ -1610,15 +1604,67 @@ class _ClientTravelInfoPageState
                     ],
                   ),
                 ),
-                SizedBox(width: 8.r),
+                SizedBox(width: 6.r),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (tieneBono) ...[
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.card_giftcard_rounded,
+                            size: 12.r,
+                            color: Colors.green.shade700,
+                          ),
+                          SizedBox(width: 3.r),
+                          Text(
+                            '-${FormatUtils.formatCurrency(descuentoPromocion)}',
+                            style: TextStyle(
+                              fontSize: 9.r,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.green.shade700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 2.r),
+                      Text(
+                        FormatUtils.formatCurrency(precioOriginal!),
+                        style: TextStyle(
+                          fontSize: 10.r,
+                          fontWeight: FontWeight.w500,
+                          color: gris,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                      SizedBox(height: 1.r),
+                    ],
+                    Text(
+                      textoPrecio,
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: precioFinal == null || !disponible
+                            ? 10.r
+                            : 14.r,
+                        fontWeight: FontWeight.w800,
+                        color: !disponible
+                            ? gris
+                            : tieneBono
+                            ? Colors.green.shade700
+                            : negro,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(width: 6.r),
                 Icon(
                   seleccionado
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
-                  color: seleccionado
-                      ? primary
-                      : grisMedio,
-                  size: 24.r,
+                  color: seleccionado ? primary : grisMedio,
+                  size: 18.r,
                 ),
               ],
             ),

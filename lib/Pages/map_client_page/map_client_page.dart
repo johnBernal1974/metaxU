@@ -362,25 +362,7 @@ class _MapClientPageState
     return PopScope(
       canPop: false,
       child: Scaffold(
-          appBar: AppBar(
-            backgroundColor: primary.withOpacity(0.7),
-            iconTheme: const IconThemeData(color: negro, size: 24),
-            title: Text(
-              'Hoy es: ${DateFormat("d MMM 'de' y", 'es').format(DateTime.now())}',
-              style: const TextStyle(
-                color: Colors.black,
-                fontWeight: FontWeight.w900,
-                fontSize: 14,
-              ),
-            ),
-            actions: const <Widget>[
-              Image(
-                height: 40.0,
-                width: 90.0,
-                image: AssetImage('assets/metax_logo.png'),
-              ),
-            ],
-          ),
+          extendBodyBehindAppBar: true,
           backgroundColor: grisMapa,
           key: _controller.key,
           drawer: _drawer(),
@@ -391,14 +373,20 @@ class _MapClientPageState
               SafeArea(
                 child: Column(
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buttonCenterPosition(),
-                      ],
-                    ),
+                    _cabeceraFlotante(),
 
                     Expanded(child: Container()),
+
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: 16.r,
+                          bottom: 12.r,
+                        ),
+                        child: _buttonCenterPosition(),
+                      ),
+                    ),
 
                     Column(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -445,12 +433,75 @@ class _MapClientPageState
     );
   }
 
+  Widget _cabeceraFlotante() {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.r, 12.r, 16.r, 0),
+      child: SizedBox(
+        height: 48.r,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Logo corporativo centrado
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: secundary,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.15),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Image.asset(
+                'assets/logo_metax_combinado.png',
+                height: 24,
+                fit: BoxFit.contain,
+              ),
+            ),
+
+            // Menú lateral flotante
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Material(
+                color: Colors.white,
+                elevation: 3,
+                shadowColor: Colors.black26,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () {
+                    _controller.key.currentState?.openDrawer();
+                  },
+                  child: SizedBox(
+                    width: 46.r,
+                    height: 46.r,
+                    child: Icon(
+                      Icons.menu_rounded,
+                      color: negro,
+                      size: 25.r,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _letrerosADondeVamos() {
 
     _actualizarAlturaCajon();
 
     final bottomSafe = MediaQuery.of(context).padding.bottom;
+    final nombres = (_controller.client?.nombres ?? '').trim();
+    final primerNombre = nombres.isEmpty
+        ? ''
+        : nombres.split(RegExp(r'\s+')).first;
 
     return Visibility(
       visible: isVisibleADondeVamos,
@@ -465,9 +516,9 @@ class _MapClientPageState
           color: Colors.white,
           boxShadow: [
             BoxShadow(
-              color: negro.withOpacity(0.4),
-              offset: Offset(0, 8.r),
-              blurRadius: 9.r,
+              color: Colors.black.withOpacity(0.08),
+              offset: Offset(0, -4.r),
+              blurRadius: 20.r,
             ),
           ],
         ),
@@ -476,20 +527,52 @@ class _MapClientPageState
           mainAxisSize: MainAxisSize.min,
           children: [
 
-            /// 🔶 HEADER AMARILLO
+            // Indicador superior del panel
+            SizedBox(height: 10.r),
+
+            Container(
+              width: 36.r,
+              height: 4.r,
+              decoration: BoxDecoration(
+                color: const Color(0xFFDADDE1),
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+            ),
+
+// Encabezado del panel
             Container(
               width: double.infinity,
-              padding: EdgeInsets.fromLTRB(20.r, 15.r, 20.r, 10.r),
-              decoration: BoxDecoration(
-                color: primary.withOpacity(0.7),
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(30.r),
-                  topRight: Radius.circular(30.r),
-                ),
-              ),
+              padding: EdgeInsets.fromLTRB(18.r, 14.r, 18.r, 4.r),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    primerNombre.isEmpty
+                        ? '¡Hola!'
+                        : '¡Hola, $primerNombre!',
+                    style: TextStyle(
+                      fontSize: 24.r,
+                      fontWeight: FontWeight.w800,
+                      color: negro,
+                      letterSpacing: -0.6,
+                      height: 1.2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+
+                  SizedBox(height: 4.r),
+
+                  Text(
+                    'Tu próximo viaje comienza aquí.',
+                    style: TextStyle(
+                      fontSize: 13.r,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.black54,
+                    ),
+                  ),
+
+                  SizedBox(height: 14.r),
 
                   Container(
 
@@ -500,31 +583,8 @@ class _MapClientPageState
                     ),
 
                     decoration: BoxDecoration(
-
-                      color: Colors.white,
-
-                      borderRadius:
-                      BorderRadius.circular(18),
-
-                      border: Border.all(
-
-                        color: Colors.grey.shade300,
-                      ),
-
-                      boxShadow: [
-
-                        BoxShadow(
-
-                          color:
-                          Colors.black.withOpacity(
-                            0.05,
-                          ),
-
-                          blurRadius: 6,
-
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
+                      color: const Color(0xFFF4F5F7),
+                      borderRadius: BorderRadius.circular(16.r),
                     ),
 
                     child: Row(
@@ -575,11 +635,11 @@ class _MapClientPageState
                                         const SizedBox(height: 2),
                                         Text(
                                           _controller.from ?? 'Selecciona origen...',
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w900,
+                                          style: TextStyle(
+                                            fontSize: 14.r,
+                                            fontWeight: FontWeight.w600,
                                             color: negro,
-                                            height: 1.1,
+                                            height: 1.3,
                                           ),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
@@ -692,11 +752,6 @@ class _MapClientPageState
               padding: EdgeInsets.fromLTRB(15.r, 10.r, 15.r, bottomSafe * 0.5),
               child: Column(
                 children: [
-                  if (promocionesActivas.isNotEmpty)
-                    _sliderPromociones(),
-
-                  if (promocionesActivas.isNotEmpty)
-                    SizedBox(height: 12.r),
 
                   /// BUSCADOR + FAVORITOS
                   Row(
@@ -724,16 +779,12 @@ class _MapClientPageState
                           child: Container(
                             height: 52.r,
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(color: gris, width: 2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: gris,
-                                  offset: Offset(0, 2.r),
-                                  blurRadius: 6.r,
-                                ),
-                              ],
+                              color: const Color(0xFFF4F5F7),
+                              borderRadius: BorderRadius.circular(16.r),
+                              border: Border.all(
+                                color: primary,
+                                width: 1.5,
+                              ),
                             ),
                             padding: EdgeInsets.symmetric(horizontal: 12.r),
                             child: Row(
@@ -744,9 +795,9 @@ class _MapClientPageState
                                   child: Text(
                                     '¿A dónde vamos?',
                                     style: TextStyle(
-                                      color: Colors.black54,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
+                                      color: Colors.black,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -772,35 +823,27 @@ class _MapClientPageState
                         },
                         child: Container(
                           height: 52.r,
-                          width: 80.r,
+                          width: 68.r,
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: gris, width: 2),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.4),
-                                offset: Offset(0, 2.r),
-                                blurRadius: 6.r,
-                              ),
-                            ],
+                            color: const Color(0xFFF4F5F7),
+                            borderRadius: BorderRadius.circular(16.r),
                           ),
-                          child: const Column(
+                          child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
+                              Icon(
+                                Icons.star_border_rounded,
+                                color: negro,
+                                size: 24.r,
+                              ),
+                              SizedBox(height: 2.r),
                               Text(
                                 'Favoritos',
                                 style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.black54,
+                                  fontSize: 10.r,
+                                  fontWeight: FontWeight.w600,
+                                  color: negro,
                                 ),
-                              ),
-                              SizedBox(height: 2),
-                              Icon(
-                                Icons.favorite,
-                                color: Colors.grey,
-                                size: 18,
                               ),
                             ],
                           ),
@@ -813,6 +856,11 @@ class _MapClientPageState
 
                   /// HISTORIAL
                   _vistaHistorialBusquedas(),
+                  if (promocionesActivas.isNotEmpty)
+                    _sliderPromociones(),
+
+                  if (promocionesActivas.isNotEmpty)
+                    SizedBox(height: 12.r),
 
                 ],
               ),
@@ -1023,12 +1071,12 @@ class _MapClientPageState
 
     return SizedBox(
 
-      height: 96.r,
+      height: 76.r,
 
       child: PageView.builder(
 
         controller: PageController(
-          viewportFraction: 0.93,
+          viewportFraction: 1.0,
         ),
 
         itemCount: promocionesActivas.length,
@@ -1038,14 +1086,7 @@ class _MapClientPageState
           final promo =
           promocionesActivas[index];
 
-          return Padding(
-
-            padding: EdgeInsets.symmetric(
-              horizontal: 4.r,
-            ),
-
-            child: _cardPromocion(promo),
-          );
+          return _cardPromocion(promo);
         },
       ),
     );
@@ -1073,47 +1114,18 @@ class _MapClientPageState
 
             padding: EdgeInsets.symmetric(
               horizontal: 12.r,
-              vertical: 10.r,
+              vertical: 6.r,
             ),
 
             decoration: BoxDecoration(
-
-              gradient: LinearGradient(
-
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-
-                colors: [
-
-                  Colors.white,
-
-                  Colors.green.withOpacity(0.03),
-                ],
-              ),
-
-              borderRadius:
-              BorderRadius.circular(20.r),
-
+              color: const Color(0xFFF0F8F2),
+              borderRadius: BorderRadius.circular(16.r),
               border: Border.all(
-
                 color: Colors.green.withOpacity(
                   0.15 + (_borderGlow.value * 0.20),
                 ),
-
                 width: 1.5,
               ),
-
-              boxShadow: [
-
-                BoxShadow(
-
-                  color: Colors.black.withOpacity(0.05),
-
-                  blurRadius: 8,
-
-                  offset: const Offset(0, 3),
-                ),
-              ],
             ),
 
             child: Row(
@@ -1150,126 +1162,75 @@ class _MapClientPageState
 
                 SizedBox(width: 10.r),
 
-                /// 🔥 INFO
                 Expanded(
-
                   child: Column(
-
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-
-                    mainAxisSize:
-                    MainAxisSize.min,
-
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-
-                      /// TITULO
                       Text(
-
                         promo.titulo,
-
                         maxLines: 1,
-
-                        overflow:
-                        TextOverflow.ellipsis,
-
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-
-                          fontSize: 12.5.r,
-
-                          fontWeight:
-                          FontWeight.w900,
-
+                          fontSize: 13.r,
+                          fontWeight: FontWeight.w700,
                           color: negro,
                         ),
                       ),
-
-                      SizedBox(height: 2.r),
-
-                      /// DESCRIPCIÓN
+                      SizedBox(height: 4.r),
                       Text(
-
-                        promo.descripcion,
-
-                        maxLines: 1,
-
-                        overflow:
-                        TextOverflow.ellipsis,
-
+                        'Tienes un bono disponible',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-
-                          fontSize: 10.r,
-
-                          color: Colors.black54,
-
-                          fontWeight:
-                          FontWeight.w600,
+                          fontSize: 11.r,
+                          color: const Color(0xFF47805A),
+                          fontWeight: FontWeight.w500,
                         ),
-                      ),
-
-                      SizedBox(height: 6.r),
-
-                      /// BONO
-                      Row(
-
-                        children: [
-
-                          Container(
-
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 8.r,
-                              vertical: 3.r,
-                            ),
-
-                            decoration: BoxDecoration(
-
-                              color:
-                              Colors.green.withOpacity(0.10),
-
-                              borderRadius:
-                              BorderRadius.circular(30.r),
-                            ),
-
-                            child: Text(
-
-                              NumberFormat.currency(
-                                locale: 'es_CO',
-                                symbol: '\$',
-                                decimalDigits: 0,
-                              ).format(promo.bono),
-
-                              style: TextStyle(
-
-                                fontSize: 10.5.r,
-
-                                fontWeight:
-                                FontWeight.w900,
-
-                                color: Colors.green,
-                              ),
-                            ),
-                          ),
-
-                          SizedBox(width: 6.r),
-
-                          Text(
-
-                            'Toca para ver',
-
-                            style: TextStyle(
-
-                              fontSize: 9.5.r,
-
-                              color: Colors.black45,
-
-                              fontWeight:
-                              FontWeight.w700,
-                            ),
-                          ),
-                        ],
                       ),
                     ],
                   ),
+                ),
+
+                SizedBox(width: 8.r),
+
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      NumberFormat.currency(
+                        locale: 'es_CO',
+                        symbol: '\$',
+                        decimalDigits: 0,
+                        customPattern: '¤#,##0',
+                      ).format(promo.bono),
+                      style: TextStyle(
+                        fontSize: 22.r,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.black
+                      ),
+                    ),
+                    SizedBox(height: 3.r),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Ver bono',
+                          style: TextStyle(
+                            fontSize: 10.r,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF47805A),
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 15.r,
+                          color: const Color(0xFF47805A),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -2384,36 +2345,27 @@ class _MapClientPageState
     }
   }
 
-  Widget _buttonCenterPosition(){
-    return GestureDetector(
-      onTap: _controller.centerPosition,
-      child: Container(
-        alignment: Alignment.bottomRight,
-        margin: EdgeInsets.only(left: 10.r, top: 15.r),
-        child: Card(
-          shape: const CircleBorder(),
-          color: primary,
-          surfaceTintColor: Colors.white,
-          elevation: 2,
-          child: Container(
-              padding: const EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                boxShadow: const [
-                  BoxShadow(
-                    offset: Offset(0.0, 15.0),
-                    blurRadius: 25,
-                    color: gris,
-                  )
-                ],
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8.0),
-              ),
-              child: Icon(Icons.location_searching, color: negro, size:20.r,)),
+  Widget _buttonCenterPosition() {
+    return Material(
+      color: Colors.white,
+      elevation: 3,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(14.r),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14.r),
+        onTap: _controller.centerPosition,
+        child: SizedBox(
+          width: 46.r,
+          height: 46.r,
+          child: Icon(
+            Icons.my_location_rounded,
+            color: negro,
+            size: 23.r,
+          ),
         ),
       ),
     );
   }
-
 
   void _mostrarAlertDialog(BuildContext context) {
     showDialog(
@@ -2537,10 +2489,12 @@ class _MapClientPageState
   }
 
   Widget _iconBuscarEnElMapaDestino() {
-    return Stack(
-      children: [
-        Positioned(
-          top: (MediaQuery.of(context).size.height - bottomMaps) / 2 - 97,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Stack(
+          children: [
+            Positioned(
+              top: (constraints.maxHeight - bottomMaps) / 2 - 55,
           left: 0,
           right: 0,
           child: Visibility(
@@ -2666,7 +2620,9 @@ class _MapClientPageState
             ),
           ),
         ),
-      ],
+          ],
+        );
+      },
     );
   }
 

@@ -15,3 +15,5 @@ const blanco = Color.fromARGB(255, 255, 255, 255);
 const blancoCards = Color.fromARGB(255, 245, 241, 241);
 const negro = Color.fromARGB(255, 0, 0, 0);
 const negroLetras = Color.fromARGB(180, 0, 0, 0);
+
+const secundary = gris;

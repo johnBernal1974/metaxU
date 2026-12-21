@@ -33,6 +33,7 @@ import 'firebase_options.dart';
 import 'src/colors/colors.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'dart:io';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 Future<void> main() async {
   // Asegura que Flutter esté inicializado antes de cargar otros recursos
@@ -78,8 +79,40 @@ void _setSystemUIOverlayStyle() {
   ));
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp>
+    with WidgetsBindingObserver {
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
+    WakelockPlus.toggle(
+      enable: WidgetsBinding.instance.lifecycleState ==
+          AppLifecycleState.resumed,
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    WakelockPlus.toggle(
+      enable: state == AppLifecycleState.resumed,
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    WakelockPlus.disable();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

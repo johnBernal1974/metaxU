@@ -71,6 +71,42 @@ class ClientMapController {
     });
   }
 
+  bool puedeSolicitarViaje() {
+    final c = client;
+
+    if (!context.mounted) return false;
+
+    if (c == null) {
+      Snackbar.showSnackbar(
+        context,
+        'Estamos verificando tu cuenta. Intenta nuevamente.',
+      );
+      return false;
+    }
+
+    final status = (c.status ?? '').trim().toLowerCase();
+
+    if (status == 'bloqueado') {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        'bloqueo_page',
+            (route) => false,
+      );
+      return false;
+    }
+
+    if (status == 'registrado' || status == 'procesando') {
+      Snackbar.showSnackbar(
+        context,
+        'Estamos validando tu información. '
+            'Podrás solicitar viajes una vez aprobemos tu cuenta.',
+      );
+      return false;
+    }
+
+    return true;
+  }
+
   Future<void> init(BuildContext context, Function refresh) async {
     this.context = context;
     this.refresh = refresh;
@@ -577,6 +613,31 @@ class ClientMapController {
     if (c == null) {
       if (context.mounted) {
         Snackbar.showSnackbar(context, 'No pudimos validar tu cuenta. Intenta de nuevo.');
+      }
+      return;
+    }
+
+    // Validar el estado general de la cuenta.
+    final status = (c.status ?? '').trim().toLowerCase();
+
+    if (status == 'bloqueado') {
+      if (context.mounted) {
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          'bloqueo_page',
+              (route) => false,
+        );
+      }
+      return;
+    }
+
+    if (status == 'registrado' || status == 'procesando') {
+      if (context.mounted) {
+        Snackbar.showSnackbar(
+          context,
+          'Estamos validando tu información. '
+              'Podrás solicitar viajes una vez aprobemos tu cuenta.',
+        );
       }
       return;
     }

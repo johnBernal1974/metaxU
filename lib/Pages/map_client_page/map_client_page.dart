@@ -761,20 +761,25 @@ class _MapClientPageState
                       Expanded(
                         flex: 3,
                         child: GestureDetector(
-                          onTap: () {
-                            connectionService
-                                .hasInternetConnection()
-                                .then((hasConnection) {
-                              if (hasConnection) {
-                                _onBottomSheetOpened();
-                                _mostrarCajonDeBusqueda(
-                                  context,
-                                      (selectedAddress) {},
-                                );
-                              } else {
-                                alertSinInternet();
-                              }
-                            });
+                          onTap: () async {
+                            final hasConnection =
+                            await connectionService.hasInternetConnection();
+
+                            if (!mounted) return;
+
+                            if (!hasConnection) {
+                              alertSinInternet();
+                              return;
+                            }
+
+                            if (!_controller.puedeSolicitarViaje()) return;
+
+                            _onBottomSheetOpened();
+
+                            _mostrarCajonDeBusqueda(
+                              context,
+                                  (selectedAddress) {},
+                            );
                           },
                           child: Container(
                             height: 52.r,
@@ -817,6 +822,10 @@ class _MapClientPageState
                           await connectionService.checkConnectionAndShowCard(
                             context,
                                 () {
+                              if (!mounted) return;
+
+                              if (!_controller.puedeSolicitarViaje()) return;
+
                               _showFavoritesSheet();
                             },
                           );
@@ -2227,113 +2236,285 @@ class _MapClientPageState
     );
   }
 
-  Widget _drawer(){
-    return Drawer(
-      backgroundColor: blancoCards,
-      child: ListView(
-        children: [
-          SizedBox(
-            height: 250.r,
-            child: DrawerHeader(
-              decoration: BoxDecoration(
-                  color: primary.withOpacity(0.7)
+  Widget _drawer() {
+    final client = _controller.client;
+    final nombre =
+    '${client?.nombres ?? ''} ${client?.apellidos ?? ''}'.trim();
+    final foto = client?.fotoPerfilUrl ?? '';
+
+    Widget seccion(String titulo) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(12.r, 18.r, 12.r, 8.r),
+        child: Text(
+          titulo,
+          style: TextStyle(
+            fontSize: 10.r,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.1,
+            color: Colors.black45,
+          ),
+        ),
+      );
+    }
+
+    Widget opcion({
+      required IconData icono,
+      required String titulo,
+      required VoidCallback onTap,
+      bool peligro = false,
+    }) {
+      final color = peligro
+          ? const Color(0xFFB83B3B)
+          : negro;
+
+      return Padding(
+        padding: EdgeInsets.only(bottom: 4.r),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14.r),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14.r),
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: 10.r,
+                vertical: 8.r,
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
+              child: Row(
                 children: [
-                  GestureDetector(
-                    onTap: () {
-                      _controller.goToProfile();
-                    },
-                    child: CircleAvatar(
-                      backgroundColor: blanco,
-                      backgroundImage: _controller.client?.fotoPerfilUrl != null
-                          ? CachedNetworkImageProvider(_controller.client!.fotoPerfilUrl)
-                          : null,
-                      radius: 45,
+                  Container(
+                    width: 40.r,
+                    height: 40.r,
+                    decoration: BoxDecoration(
+                      color: peligro
+                          ? const Color(0xFFFFF1F1)
+                          : const Color(0xFFF4F5F7),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Icon(
+                      icono,
+                      color: color,
+                      size: 21.r,
                     ),
                   ),
-
-                  Text(_controller.client?.nombres ?? '', style: TextStyle(
-                      fontSize: 18.r, fontWeight: FontWeight.w900, color: Colors.black
+                  SizedBox(width: 12.r),
+                  Expanded(
+                    child: Text(
+                      titulo,
+                      style: TextStyle(
+                        fontSize: 14.r,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                      ),
+                    ),
                   ),
-                    maxLines: 1,
-                  ),
-                  Text(_controller.client?.apellidos ?? '', style: TextStyle(
-                      fontSize: 13.r, fontWeight: FontWeight.w500, color: Colors.black
-                  ),
-                    maxLines: 1,
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: peligro ? color : Colors.black38,
+                    size: 20.r,
                   ),
                 ],
               ),
-
             ),
           ),
+        ),
+      );
+    }
 
-          ListTile(
-            leading: const Icon(Icons.history, color: gris), // Icono para Historial de viajes
-            title: Text('Historial de viajes', style: TextStyle(
-                fontWeight: FontWeight.w400, color: negro, fontSize: 16.r
-            )),
-            onTap: _controller.goToHistorialViajes,
+    return Drawer(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
+          topRight: Radius.circular(24.r),
+          bottomRight: Radius.circular(24.r),
+        ),
+      ),
+      child: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            14.r, 16.r, 14.r, 16.r,
           ),
+          children: [
+            // Encabezado corporativo
+            Row(
+              children: [
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.r,
+                    vertical: 8.r,
+                  ),
+                  decoration: BoxDecoration(
+                    color: secundary,
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Image.asset(
+                    'assets/logo_metax_combinado.png',
+                    height: 24.r,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const Spacer(),
+                Material(
+                  color: const Color(0xFFF4F5F7),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: 'Cerrar menú',
+                    onPressed: () => Navigator.pop(context),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: negro,
+                      size: 22.r,
+                    ),
+                  ),
+                ),
+              ],
+            ),
 
-          ListTile(
-            leading: const Icon(Icons.privacy_tip, color: gris), // Icono para Políticas de privacidad
-            title: Text('Políticas de privacidad', style: TextStyle(
-                fontWeight: FontWeight.w400, color: negro, fontSize: 16.r
-            )),
-            onTap: () {
-              Navigator.pop(context); // ✅ cerrar drawer
-              _controller.goToPoliticasDePrivacidad();
-            },
-          ),
+            SizedBox(height: 22.r),
 
-          ListTile(
-            leading: const Icon(Icons.contact_mail, color: gris), // Icono para Contáctanos
-            title: Text('Contáctanos', style: TextStyle(
-                fontWeight: FontWeight.w400, color: negro, fontSize: 16.r
-            )),
-            onTap: _controller.goToContactanos,
-          ),
+            // Tarjeta del perfil
+            Material(
+              color: const Color(0xFFFFF6D5),
+              borderRadius: BorderRadius.circular(18.r),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18.r),
+                onTap: () {
+                  _controller.goToProfile();
+                },
+                child: Padding(
+                  padding: EdgeInsets.all(14.r),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 28.r,
+                        backgroundColor: Colors.white,
+                        backgroundImage: foto.isNotEmpty
+                            ? CachedNetworkImageProvider(foto)
+                            : null,
+                        child: foto.isEmpty
+                            ? Icon(
+                          Icons.person_outline_rounded,
+                          size: 30.r,
+                          color: negro,
+                        )
+                            : null,
+                      ),
+                      SizedBox(width: 12.r),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              nombre.isEmpty
+                                  ? 'Mi cuenta'
+                                  : nombre,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 16.r,
+                                fontWeight: FontWeight.w800,
+                                color: negro,
+                                height: 1.2,
+                              ),
+                            ),
+                            SizedBox(height: 5.r),
+                            Text(
+                              'Ver mi perfil',
+                              style: TextStyle(
+                                fontSize: 12.r,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 24.r,
+                        color: negro,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
 
-          ListTile(
-            leading: const Icon(Icons.share, color: gris), // Icono para Compartir aplicación
-            title: Text('Compartir aplicación', style: TextStyle(
-                fontWeight: FontWeight.w400, color: negro, fontSize: 16.r
-            )),
-            iconColor: gris,
-            onTap: _controller.goToCompartirAplicacion,
-          ),
+            seccion('MIS VIAJES'),
 
-          const Divider(color: grisMedio),
+            opcion(
+              icono: Icons.history_rounded,
+              titulo: 'Historial de viajes',
+              onTap: _controller.goToHistorialViajes,
+            ),
 
-          ListTile(
-            leading: const Icon(Icons.logout, color: gris), // Icono para Cerrar sesión
-            title: Text('Cerrar sesión', style: TextStyle(
-                fontWeight: FontWeight.w400, color: negro, fontSize: 16.r
-            )),
-            iconColor: gris,
-            onTap: () {
-              Navigator.pop(context);
-              _mostrarAlertDialog(context);
-            },
-          ),
+            const Divider(color: Color(0xFFEEEEEE)),
 
-          ListTile(
-            leading: const Icon(Icons.delete, color: gris), // Icono para Eliminar cuenta
-            title: Text('Eliminar cuenta', style: TextStyle(
-                fontWeight: FontWeight.w400, color: negro, fontSize: 16.r
-            )),
-            onTap: () {
-              Navigator.pop(context); // cierra drawer
-              Future.microtask(() {
-                Navigator.of(context).pushNamed("eliminar_cuenta");
-              });
-            },
-          ),
-        ],
+            seccion('AYUDA Y COMUNIDAD'),
+
+            opcion(
+              icono: Icons.headset_mic_outlined,
+              titulo: 'Contáctanos',
+              onTap: _controller.goToContactanos,
+            ),
+
+            opcion(
+              icono: Icons.share_outlined,
+              titulo: 'Compartir aplicación',
+              onTap: _controller.goToCompartirAplicacion,
+            ),
+
+            opcion(
+              icono: Icons.privacy_tip_outlined,
+              titulo: 'Políticas de privacidad',
+              onTap: () {
+                Navigator.pop(context);
+                _controller.goToPoliticasDePrivacidad();
+              },
+            ),
+
+            const Divider(color: Color(0xFFEEEEEE)),
+
+            seccion('MI CUENTA'),
+
+            opcion(
+              icono: Icons.logout_rounded,
+              titulo: 'Cerrar sesión',
+              onTap: () {
+                Navigator.pop(context);
+                _mostrarAlertDialog(context);
+              },
+            ),
+
+            opcion(
+              icono: Icons.delete_outline_rounded,
+              titulo: 'Eliminar cuenta',
+              peligro: true,
+              onTap: () {
+                Navigator.pop(context);
+                Future.microtask(() {
+                  Navigator.of(context)
+                      .pushNamed("eliminar_cuenta");
+                });
+              },
+            ),
+
+            SizedBox(height: 24.r),
+
+            Center(
+              child: Text(
+                'Tu próximo viaje comienza aquí.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11.r,
+                  color: Colors.black38,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -28,7 +28,6 @@ import 'Pages/profile_page/profile_page.dart';
 import 'Pages/travel_calification_page/View/travel_calification_page.dart';
 import 'Pages/travel_info_page/travel_info_page.dart';
 import 'Pages/travel_map_page/View/travel_map_page.dart';
-import 'Pages/verificacion_pendiente/verificacion_pendiente.dart';
 import 'firebase_options.dart';
 import 'src/colors/colors.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -157,7 +156,6 @@ class _MyAppState extends State<MyApp>
         'after_calification_page': (context) => const AfterCalificationPage(),
         'complete_security': (context) => const CompleteSecurityPage(),
         'upload_cedula': (context) => const UploadCedulaPage(),
-        'verificacion_pendiente': (context) => const VerificacionPendientePage(),
         'corregir_nombre': (context) => const CorregirNombrePage(),
 
         //porterias

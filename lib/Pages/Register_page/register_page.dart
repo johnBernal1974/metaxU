@@ -196,6 +196,9 @@ class _RegisterPageState extends State<RegisterPage> {
     _resendTimer?.cancel();
     _deviceBlockTimer?.cancel();
 
+    _pageController.dispose();
+    connectionService.dispose();
+
     super.dispose();
   }
 
@@ -515,171 +518,49 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   Widget _buildPhoneStartPage() {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return _paginaRegistro(
+      titulo: 'Crea tu cuenta',
+      descripcion:
+      'Ingresa tu número de celular. '
+          'Te enviaremos un código por mensaje de texto '
+          'para verificarlo.',
 
-    return SingleChildScrollView(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + bottomInset),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: 18),
+      children: [
+        TextField(
+          controller: celularController,
+          focusNode: _celularFocusNode,
+          enabled: !_sendingOtp,
+          onChanged: (value) => celular = value,
+          keyboardType: TextInputType.phone,
 
-          // ✅ Tarjeta superior (look premium)
-          const Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.phone_android,
-                    size: 45,
-                    color: Colors.black,
-                  ),
-                  SizedBox(width: 2),
-                  Flexible(
-                    child: Text(
-                      "Crea tu cuenta con tu número de celular",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.black,
-                        height: 1.1,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 8),
-              Text(
-                "Te enviaremos un código por mensaje de texto para verificarlo.",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.black87,
-                ),
-              ),
-            ],
+          decoration: _decoracionRegistro(
+            etiqueta: 'Número de celular',
+            sugerencia: 'Ingresa tu número',
+            error: celularError,
+            icono: Icons.phone_outlined,
           ),
+        ),
 
-          const SizedBox(height: 18),
+        const SizedBox(height: 18),
 
-          // ✅ Input celular
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: celularError != null ? Colors.red : Colors.black12),
-              boxShadow: const [
-                BoxShadow(
-                  blurRadius: 14,
-                  spreadRadius: 0,
-                  offset: Offset(0, 6),
-                  color: Color(0x11000000),
-                )
-              ],
-            ),
-            child: TextField(
-              controller: celularController,
-              focusNode: _celularFocusNode,
-              enabled: !_sendingOtp,
-              onChanged: (value) => celular = value,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                labelText: "Número de celular",
-                hintText: "Ingresar número",
-                errorText: celularError,
-                prefixIcon: const Icon(Icons.phone_android, color: Colors.grey),
-              ),
-            ),
-          ),
+        _botonRegistro(
+          texto: _deviceBlocked
+              ? 'Espera ${_deviceBlockSeconds}s'
+              : 'Solicitar código',
 
-          const SizedBox(height: 35),
+          cargando: _sendingOtp,
 
-          // ✅ Botón enviar OTP con loader + texto + bloqueo
-          OutlinedButton(
-            onPressed: (_sendingOtp || _deviceBlocked)
-                ? null
-                : () async {
-              FocusScope.of(context).unfocus();
-              await _sendOtp();
-            },
-            style: OutlinedButton.styleFrom(
-              side: BorderSide(color: primary, width: 1.5), // 👈 borde
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-            ),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 150),
-              child: _sendingOtp
-                  ? Row(
-                key: const ValueKey('sending'),
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const SizedBox(
-                    height: 14,
-                    width: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(primary),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _deviceBlocked
-                        ? "Espera ${_deviceBlockSeconds}s"
-                        : "Enviando...",
-                    style: const TextStyle(
-                      color: primary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              )
-                  : const Text(
-                "Solicitar código",
-                key: ValueKey('idle'),
-                style: TextStyle(
-                  color: Colors.black54,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
+          onPressed: _sendingOtp || _deviceBlocked
+              ? null
+              : () async {
+            FocusScope.of(context).unfocus();
+            await _sendOtp();
+          },
+        ),
 
-          const SizedBox(height: 10),
-          if (otpError != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              otpError!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w800),
-            ),
-          ],
-          const SizedBox(height: 10),
-
-          Text(
-            _sendingOtp
-                ? "Estamos enviando el código…"
-                : "Tu información está protegida. No compartimos tu número.",
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: Colors.black45),
-          ),
-
-          const SizedBox(height: 10),
-        ],
-      ),
+        if (otpError != null)
+          _mensajeErrorRegistro(otpError!),
+      ],
     );
   }
 
@@ -814,9 +695,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   void _previousPage() {
     if (_currentPage <= 0) return;
-    final prev = _currentPage - 1;
-    _goToPage(prev);
-    _handleFocusForPage(prev);
+    _goToPage(_currentPage - 1);
   }
 
   void _handleFocusForPage(int page) {
@@ -1128,214 +1007,381 @@ class _RegisterPageState extends State<RegisterPage> {
   // =========================
   @override
   Widget build(BuildContext context) {
-    final bool disableNext =
-        _isLoading || (_currentPage == 1 && (!_isOtpComplete || _verifyingOtp));
+    final ocupado = _isLoading || _sendingOtp || _verifyingOtp;
 
-    // ✅ Ocultar "Siguiente" en:
-    // - Página 0 (celular): siempre
-    // - Página 1 (OTP): solo mostrar si OTP ya fue verificado y NO está registrado
-    final bool hideNextButton =
-        (_currentPage == 0) ||
-            (_currentPage == 1 && (!_otpVerified || _alreadyRegistered));
+    final ocultarSiguiente =
+        _currentPage == 0 || _currentPage == 1;
 
     return Scaffold(
-      backgroundColor: blancoCards,
       key: key,
+      backgroundColor: const Color(0xFFF4F5F7),
+
       appBar: AppBar(
-        backgroundColor: primary,
-        iconTheme: const IconThemeData(color: negro, size: 30),
-        title: const Text(
-          "Registro",
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        toolbarHeight: 70,
+        automaticallyImplyLeading: false,
+
+        leading: IconButton(
+          onPressed: ocupado
+              ? null
+              : () {
+            if (_currentPage == 0) {
+              Navigator.pop(context);
+            } else {
+              _previousPage();
+            }
+          },
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: negro,
+          ),
         ),
-        actions: const <Widget>[
-          Image(
-            height: 40.0,
-            width: 100.0,
-            image: AssetImage('assets/metax_logo.png'),
-          )
-        ],
-      ),
-      body: Stack(
-        children: [
-          AbsorbPointer(
-            absorbing: _isLoading,
-            child: Column(
-              children: [
-                LinearProgressIndicator(
-                  value: (_currentPage + 1) / _totalPages,
-                  backgroundColor: Colors.grey[300],
-                  color: primary,
-                ),
-                Expanded(
-                  child: PageView(
-                    controller: _pageController,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      _buildPhoneStartPage(), // 0 ✅ celular + enviar otp
-                      _buildOtpPage(),        // 1 ✅ confirmar otp + estado
-                      _buildNamePage(),       // 2
-                      _buildApellidosPage(),  // 3
-                      _buildReferidoPage(),   // 4
-                      _buildPalabraClave(),   // 5 (registrar)
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      if (_currentPage > 0)
-                        ElevatedButton(
-                          onPressed: _isLoading ? null : _previousPage,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(Icons.keyboard_double_arrow_left,
-                                  color: Colors.black, size: 16),
-                              SizedBox(width: 4),
-                              Text("Atrás", style: TextStyle(color: Colors.black)),
-                            ],
-                          ),
-                        ),
 
-                      // ✅ Solo mostramos "Siguiente" cuando corresponda
-                      if (!hideNextButton)
-                        ElevatedButton(
-                          onPressed: disableNext ? null : _nextPage,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Text(
-                                _currentPage == 5 ? "Registrar" : "Siguiente",
-                                style: const TextStyle(color: Colors.black87),
-                              ),
-                              const SizedBox(width: 4),
-                              const Icon(Icons.double_arrow_rounded,
-                                  color: Colors.black, size: 16),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+        title: const Text(
+          'Registro',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: negro,
+          ),
+        ),
+
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 8,
+            ),
+            decoration: BoxDecoration(
+              color: secundary,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Image.asset(
+              'assets/logo_metax_combinado.png',
+              height: 22,
             ),
           ),
-          if (_isLoading)
-            const Positioned.fill(
-              child: ColoredBox(
-                color: Color(0x55000000),
-                child: Center(child: CircularProgressIndicator()),
+        ],
+      ),
+
+      body: SafeArea(
+        top: false,
+        child: AbsorbPointer(
+          absorbing: _isLoading,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  20, 20, 20, 0,
+                ),
+                child: Column(
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Paso ${_currentPage + 1} de $_totalPages',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black54,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    Row(
+                      children: List.generate(
+                        _totalPages,
+                            (index) => Expanded(
+                          child: Container(
+                            height: 5,
+                            margin: EdgeInsets.only(
+                              right: index == _totalPages - 1
+                                  ? 0
+                                  : 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: index <= _currentPage
+                                  ? const Color(0xFFF5C518)
+                                  : const Color(0xFFDADDE1),
+                              borderRadius:
+                              BorderRadius.circular(5),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  physics:
+                  const NeverScrollableScrollPhysics(),
+                  children: [
+                    _buildPhoneStartPage(),
+                    _buildOtpPage(),
+                    _buildNamePage(),
+                    _buildApellidosPage(),
+                    _buildReferidoPage(),
+                    _buildPalabraClave(),
+                  ],
+                ),
+              ),
+
+              if (!ocultarSiguiente)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    20, 8, 20, 16,
+                  ),
+                  child: _botonRegistro(
+                    texto: _currentPage == 5
+                        ? 'Crear mi cuenta'
+                        : 'Continuar',
+                    cargando: _isLoading,
+                    onPressed: ocupado ? null : _nextPage,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _paginaRegistro({
+    required String titulo,
+    required String descripcion,
+    required List<Widget> children,
+  }) {
+    return SingleChildScrollView(
+      keyboardDismissBehavior:
+      ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(
+        20, 24, 20, 24,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            titulo,
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.7,
+              height: 1.2,
+              color: negro,
             ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Text(
+            descripcion,
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.5,
+              color: Colors.black54,
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Column(
+              crossAxisAlignment:
+              CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  // Página Nombres
+  InputDecoration _decoracionRegistro({
+    required String etiqueta,
+    String? error,
+    String? sugerencia,
+    IconData? icono,
+  }) {
+    return InputDecoration(
+      labelText: etiqueta,
+      hintText: sugerencia,
+      errorText: error,
+      errorMaxLines: 3,
+      filled: true,
+      fillColor: const Color(0xFFF4F5F7),
+
+      prefixIcon: icono == null
+          ? null
+          : Icon(icono, color: Colors.black54),
+
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 18,
+      ),
+
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(
+          color: Color(0xFFF5C518),
+          width: 1.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _botonRegistro({
+    required String texto,
+    required VoidCallback? onPressed,
+    bool cargando = false,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: cargando ? null : onPressed,
+
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFFF5C518),
+          foregroundColor: negro,
+          disabledBackgroundColor:
+          const Color(0xFFE4E6E9),
+          disabledForegroundColor: Colors.black45,
+          elevation: 0,
+          minimumSize: const Size(0, 54),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+        ),
+
+        child: cargando
+            ? const SizedBox(
+          height: 22,
+          width: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: negro,
+          ),
+        )
+            : Text(
+          texto,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _mensajeErrorRegistro(String mensaje) {
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF1F1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        mensaje,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFFB83B3B),
+        ),
+      ),
+    );
+  }
+
   Widget _buildNamePage() {
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: [
-          const Text(
-            "¿Cuáles son tus nombres?",
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+    return _paginaRegistro(
+      titulo: '¿Cómo te llamas?',
+      descripcion:
+      'Escribe tus nombres, sin incluir los apellidos.',
+
+      children: [
+        TextField(
+          controller: nameController,
+          focusNode: _nameFocusNode,
+          onChanged: (value) => name = value,
+          textCapitalization: TextCapitalization.words,
+
+          decoration: _decoracionRegistro(
+            etiqueta: 'Nombres',
+            error: nameError,
+            icono: Icons.person_outline_rounded,
           ),
-          const Text(
-            "Solo nombres sin los apeliidos",
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black54),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: nameController,
-            focusNode: _nameFocusNode,
-            onChanged: (value) => setState(() => name = value),
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(
-              labelText: "Nombres",
-              errorText: nameError,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  // Página Apellidos
   Widget _buildApellidosPage() {
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: [
-          const Text(
-            "¿Cuáles son tus apellidos?",
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+    return _paginaRegistro(
+      titulo: '¿Cuáles son tus apellidos?',
+      descripcion: 'Completa tus datos personales.',
+
+      children: [
+        TextField(
+          controller: apellidosController,
+          focusNode: _apellidosFocusNode,
+          onChanged: (value) => apellidos = value,
+          textCapitalization: TextCapitalization.words,
+
+          decoration: _decoracionRegistro(
+            etiqueta: 'Apellidos',
+            error: apellidosError,
+            icono: Icons.person_outline_rounded,
           ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: apellidosController,
-            focusNode: _apellidosFocusNode,
-            onChanged: (value) => apellidos = value,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(
-              labelText: "Apellidos",
-              errorText: apellidosError,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
 
   // Página OTP
   Widget _buildOtpPage() {
-    final numeroMostrado =
-    celularController.text.isEmpty ? "celular" : celularController.text;
-    final bool canResend = !_sendingOtp && _resendSeconds == 0;
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            const Text(
-              "Verifica tu número",
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              "Ingresa el código de 6 dígitos que enviamos al ${_maskNumber(celularController.text)}.",
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: Colors.black38,
-              ),
-              textAlign: TextAlign.center,
-            ),
-        
-            const SizedBox(height: 22),
-        
-            // ✅ OTP en cajitas
-            PinCodeTextField(
+    final ocupado = _sendingOtp || _verifyingOtp;
+
+    final canResend =
+        !ocupado &&
+            !_deviceBlocked &&
+            _resendSeconds == 0;
+
+    return _paginaRegistro(
+      titulo: 'Verifica tu número',
+
+      descripcion:
+      'Ingresa el código de 6 dígitos que enviamos '
+          'al ${_maskNumber(celularController.text)}.',
+
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final ancho =
+            ((constraints.maxWidth - 24) / 6)
+                .clamp(20.0, 48.0)
+                .toDouble();
+
+            return PinCodeTextField(
               appContext: context,
               controller: otpController,
               focusNode: _otpFocusNode,
@@ -1345,22 +1391,32 @@ class _RegisterPageState extends State<RegisterPage> {
               autoDisposeControllers: false,
               enableActiveFill: true,
               animationType: AnimationType.fade,
-              animationDuration: const Duration(milliseconds: 180),
-              cursorColor: primary,
+              animationDuration:
+              const Duration(milliseconds: 180),
+              cursorColor: negro,
+              enabled: !ocupado,
+
               textStyle: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: Colors.black87,
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+                color: negro,
               ),
-              pastedTextStyle: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: Colors.black87,
+
+              pinTheme: PinTheme(
+                shape: PinCodeFieldShape.box,
+                borderRadius: BorderRadius.circular(12),
+                fieldHeight: 54,
+                fieldWidth: ancho,
+                activeColor: const Color(0xFFF5C518),
+                selectedColor: const Color(0xFFF5C518),
+                inactiveColor: const Color(0xFFDADDE1),
+                activeFillColor: Colors.white,
+                selectedFillColor: Colors.white,
+                inactiveFillColor:
+                const Color(0xFFF4F5F7),
+                borderWidth: 1.2,
               ),
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              beforeTextPaste: (text) => true,
-        
-              // ✅ Limpia error al escribir
+
               onChanged: (value) {
                 setState(() {
                   _otpCode = value;
@@ -1368,220 +1424,177 @@ class _RegisterPageState extends State<RegisterPage> {
                   _otpVerified = false;
                 });
               },
-        
-              // ✅ Si quieres que al completar dispare verificación automáticamente:
-              onCompleted: (value) async {
-                // opcional: verifica apenas complete
+
+              onCompleted: (_) async {
                 await _verifyOtp();
               },
-        
-              // ✅ Tema visual (cajitas)
-              pinTheme: PinTheme(
-                shape: PinCodeFieldShape.box,
-                borderRadius: BorderRadius.circular(12),
-                fieldHeight: 54,
-                fieldWidth: 46,
-                activeColor: primary,
-                selectedColor: primary,
-                inactiveColor: Colors.black12,
-                activeFillColor: Colors.white,
-                selectedFillColor: Colors.white,
-                inactiveFillColor: Colors.white,
-                borderWidth: 1.2,
-              ),
-        
-              // ✅ Loader (mientras verifica)
-              enabled: !_verifyingOtp,
-            ),
-        
-            const SizedBox(height: 10),
-        
-            // 🔄/❌/✅ Estado
-            if (_verifyingOtp)
-              const Text(
-                "Verificando código...",
-                style: TextStyle(
-                  color: Colors.black45,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-        
-            if (otpError != null && !_verifyingOtp)
-              Text(
-                otpError!,
-                style: const TextStyle(
-                  color: Colors.red,
-                  fontWeight: FontWeight.w800,
-                ),
-                textAlign: TextAlign.center,
-              ),
-        
-            if (_otpVerified)
-              const Text(
-                "✅ Código correcto",
-                style: TextStyle(
-                  color: Colors.green,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-        
-            const SizedBox(height: 12),
-        
-            // 🔁 Reenviar
-            TextButton(
-              onPressed: canResend ? _sendOtp : null,
-              child: _sendingOtp
-                  ? const SizedBox(
-                height: 14,
-                width: 14,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-                  : Text(
-                _resendSeconds > 0
-                    ? "Reenviar en ${_resendSeconds}s"
-                    : "Reenviar código",
-              ),
-            ),
-          ],
+            );
+          },
         ),
-      ),
+
+        if (otpError != null && !_verifyingOtp)
+          _mensajeErrorRegistro(otpError!),
+
+        const SizedBox(height: 12),
+
+        _botonRegistro(
+          texto: 'Verificar código',
+          cargando: _verifyingOtp,
+          onPressed: !ocupado && _isOtpComplete
+              ? _verifyOtp
+              : null,
+        ),
+
+        const SizedBox(height: 10),
+
+        TextButton(
+          onPressed: canResend ? _sendOtp : null,
+
+          child: Text(
+            _deviceBlocked
+                ? 'Espera ${_deviceBlockSeconds}s'
+                : _sendingOtp
+                ? 'Enviando código...'
+                : _resendSeconds > 0
+                ? 'Reenviar en ${_resendSeconds}s'
+                : 'Reenviar código',
+
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: canResend
+                  ? negro
+                  : Colors.black38,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildReferidoPage() {
-    return Padding(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            "¿Tienes un código de referido?",
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+    return _paginaRegistro(
+      titulo: '¿Alguien te invitó?',
+
+      descripcion:
+      'Si alguien te recomendó Meta X, '
+          'ingresa su código de referido.',
+
+      children: [
+        TextField(
+          controller: referidoController,
+
+          onChanged: (value) =>
+          codigoReferido = value.trim().toUpperCase(),
+
+          textCapitalization:
+          TextCapitalization.characters,
+
+          decoration: _decoracionRegistro(
+            etiqueta: 'Código de referido',
+            sugerencia: 'Ej. METAX77',
+            icono: Icons.card_giftcard_rounded,
           ),
-          const SizedBox(height: 8),
-          const Text(
-            "Ingresa el código de la persona que te invitó a MetaX. Si no tienes uno, puedes continuar sin problemas.",
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black54),
+        ),
+
+        const SizedBox(height: 16),
+
+        const Text(
+          'Este paso es opcional. Puedes continuar '
+              'si no tienes un código.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13,
+            height: 1.4,
+            color: Colors.black54,
           ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.black12),
-              boxShadow: const [
-                BoxShadow(
-                  blurRadius: 14,
-                  spreadRadius: 0,
-                  offset: Offset(0, 6),
-                  color: Color(0x11000000),
-                )
-              ],
-            ),
-            child: TextField(
-              controller: referidoController,
-              onChanged: (value) => codigoReferido = value.trim().toUpperCase(),
-              textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                labelText: "Código de referido (Opcional)",
-                hintText: "Ej: METAX77",
-                prefixIcon: Icon(Icons.card_giftcard_rounded, color: Colors.grey),
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   // Tu página de pregunta/clave (sin cambios grandes)
   Widget _buildPalabraClave() {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return _paginaRegistro(
+      titulo: 'Protege tu cuenta',
 
-    return SingleChildScrollView(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + bottomInset),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: [
-          const Text(
-            "Verificación de identidad",
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const Text(
-            "Selecciona una pregunta de seguridad y proporciona tu respuesta",
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.black38),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
+      descripcion:
+      'Selecciona una pregunta de seguridad '
+          'y escribe una respuesta que puedas recordar.',
 
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: questionError != null ? Colors.red : Colors.grey),
-              color: Colors.white,
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                isExpanded: true,
-                value: selectedQuestion,
-                hint: const Text("Selecciona una pregunta"),
-                items: questions.map((value) {
-                  return DropdownMenuItem<String>(
-                    value: value,
-                    child: Text(
-                      value,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  );
-                }).toList(),
-                onChanged: (String? newValue) {
-                  setState(() => selectedQuestion = newValue);
-                },
+      children: [
+        const Text(
+          'Pregunta de seguridad',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            color: negro,
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 6,
+          ),
+
+          decoration: BoxDecoration(
+            color: const Color(0xFFF4F5F7),
+            borderRadius: BorderRadius.circular(14),
+            border: questionError != null
+                ? Border.all(color: Colors.red)
+                : null,
+          ),
+
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              isExpanded: true,
+              value: selectedQuestion,
+
+              hint: const Text(
+                'Selecciona una pregunta',
+                style: TextStyle(fontSize: 14),
               ),
+
+              items: questions.map((value) {
+                return DropdownMenuItem<String>(
+                  value: value,
+                  child: Text(
+                    value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                );
+              }).toList(),
+
+              onChanged: (value) {
+                setState(() {
+                  selectedQuestion = value;
+                  questionError = null;
+                });
+              },
             ),
           ),
-          if (questionError != null) ...[
-            const SizedBox(height: 6),
-            Text(questionError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
-          ],
+        ),
 
-          const SizedBox(height: 16),
+        if (questionError != null)
+          _mensajeErrorRegistro(questionError!),
 
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: answerError != null ? Colors.red : Colors.grey),
-              color: Colors.white,
-            ),
-            child: TextField(
-              controller: answerController,
-              onChanged: (value) => answer = value,
-              decoration: const InputDecoration(
-                labelText: "Escribe tu respuesta",
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
+        const SizedBox(height: 18),
+
+        TextField(
+          controller: answerController,
+          onChanged: (value) => answer = value,
+
+          decoration: _decoracionRegistro(
+            etiqueta: 'Tu respuesta',
+            error: answerError,
+            icono: Icons.lock_outline_rounded,
           ),
-          if (answerError != null) ...[
-            const SizedBox(height: 6),
-            Text(answerError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
-          ],
-
-          const SizedBox(height: 16),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

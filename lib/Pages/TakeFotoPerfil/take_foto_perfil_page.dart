@@ -1,256 +1,597 @@
 import 'dart:io';
+
 import 'package:apptaxis/Pages/TakeFotoPerfil/take_foto_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../helpers/conectivity_service.dart';
-
 import '../../src/colors/colors.dart';
-
 
 class TakeFotoPerfil extends StatefulWidget {
   const TakeFotoPerfil({super.key});
 
   @override
-  State<TakeFotoPerfil> createState() => _TakeFotoPerfilState();
+  State<TakeFotoPerfil> createState() =>
+      _TakeFotoPerfilState();
 }
 
 class _TakeFotoPerfilState extends State<TakeFotoPerfil> {
+  final TakeFotoController _controller =
+  TakeFotoController();
 
-  late TakeFotoController _controller = TakeFotoController();
-  File? imageFile;
-  final double _radiusWithoutImage = 60;
-  final double _radiusWithImage = 100;
-  final ConnectionService connectionService = ConnectionService();
-  bool _isLoading = false;
-  String? mensaje;
+  final ConnectionService connectionService =
+  ConnectionService();
+
+  static const Color _fondo = Color(0xFFF4F5F7);
+  static const Color _amarillo = Color(0xFFF5C518);
+  static const Color _verde = Color(0xFF20753B);
+  static const Color _rojo = Color(0xFFB83B3B);
+
+  bool _verificandoConexion = false;
+
+  bool get _tieneFoto =>
+      _controller.pickedFile != null &&
+          _controller.pickedFile?.name != 'asd';
 
   @override
   void initState() {
     super.initState();
-    _controller = TakeFotoController();
-    SchedulerBinding.instance.addPostFrameCallback((timeStamp) {
+
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _controller.init(context, refresh);
-      _updateRadius();
-    });
-  }
-
-  void _updateRadius() {
-    setState(() {
-      if (_controller.pickedFile != null) {
-        _radiusWithoutImage;
-        _radiusWithImage;
-      }
-    });
-  }
-
-  void refresh(){
-    setState(() {
     });
   }
 
   @override
+  void dispose() {
+    connectionService.dispose();
+    super.dispose();
+  }
+
+  void refresh() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
-    mensaje = args?['mensaje'];
+    final args =
+    ModalRoute.of(context)?.settings.arguments as Map?;
+
+    final String? mensaje = args?['mensaje'];
+
     return PopScope(
-      canPop: false, // 🚫 bloquea botón atrás físico y del AppBar
-      onPopInvoked: (didPop) {
+      canPop: false,
+
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Debes tomar la foto para continuar.'),
+            content: Text(
+              'Debes tomar la foto para continuar.',
+            ),
+            behavior: SnackBarBehavior.floating,
           ),
         );
       },
+
       child: Scaffold(
+        backgroundColor: _fondo,
+
         appBar: AppBar(
-          backgroundColor: primary,
-          iconTheme: const IconThemeData(color: negro, size: 30),
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 70,
+          automaticallyImplyLeading: false,
+
           title: const Text(
-            "Foto de perfil",
+            'Foto de perfil',
             style: TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 20,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              color: negro,
             ),
           ),
-          automaticallyImplyLeading: false, // 🔒 quita flecha atrás
-          actions: const <Widget>[
-            Image(
-              height: 40.0,
-              width: 100.0,
-              image: AssetImage('assets/metax_logo.png'),
-            )
+
+          actions: [
+            Container(
+              margin: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: secundary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Image.asset(
+                'assets/logo_metax_combinado.png',
+                height: 22,
+                fit: BoxFit.contain,
+              ),
+            ),
           ],
         ),
-        body: Container(
-          padding: const EdgeInsets.only(left: 25, right: 25),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
 
-                /// 🔥 MENSAJE DE RECHAZO
-                if (mensaje != null)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(top: 15),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      mensaje!,
-                      style: const TextStyle(
-                        color: Colors.red,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(
+                    18, 24, 18, 20,
                   ),
 
-                _cajonFotoPerfil(),
-                const SizedBox(height: 15),
-                _instruccionesFoto(),
-                const SizedBox(height: 15),
-                _botonTomarFoto(),
-                const SizedBox(height: 10),
-                _continuarButton(),
+                  child: Column(
+                    crossAxisAlignment:
+                    CrossAxisAlignment.stretch,
+
+                    children: [
+                      if (mensaje != null &&
+                          mensaje.trim().isNotEmpty) ...[
+                        _mensajeRechazo(mensaje),
+                        const SizedBox(height: 18),
+                      ],
+
+                      const Text(
+                        '¡Queremos conocerte!',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.7,
+                          color: negro,
+                        ),
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      const Text(
+                        'Agrega una fotografía a tu perfil.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.black54,
+                          height: 1.4,
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      _cajonFotoPerfil(),
+
+                      const SizedBox(height: 14),
+
+                      _instruccionesFoto(),
+                    ],
+                  ),
+                ),
+              ),
+
+              _botones(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _mensajeRechazo(String mensaje) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF1F1),
+        borderRadius: BorderRadius.circular(16),
+      ),
+
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            color: _rojo,
+            size: 23,
+          ),
+
+          const SizedBox(width: 10),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Debes actualizar tu fotografía',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: _rojo,
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                Text(
+                  mensaje,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: _rojo,
+                  ),
+                ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
   Widget _cajonFotoPerfil() {
     return Container(
-      alignment: Alignment.center,
-      margin: const EdgeInsets.only(top: 15),
-      padding: const EdgeInsets.all(5),
-      // Aplicar un borde al CircleAvatar cuando no hay una imagen cargada
-      decoration: _controller.pickedFile == null ? BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color:primary, // Color del borde
-          width: 1.0, // Ancho del borde
-        ),
-      ) : null,
-      child: CircleAvatar(
-        backgroundColor: blancoCards,
-        radius: _controller.pickedFile != null ? _radiusWithImage : _radiusWithoutImage,
-        child: ClipOval(
-          child: Stack(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+      ),
+
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: _tieneFoto
+                    ? _verde
+                    : _amarillo,
+                width: 2,
+              ),
+            ),
+
+            child: ClipOval(
+              child: SizedBox(
+                width: 160,
+                height: 160,
+
+                child: _tieneFoto
+                    ? Image.file(
+                  File(
+                    _controller.pickedFile!.path,
+                  ),
+                  fit: BoxFit.cover,
+                )
+                    : Image.asset(
+                  'assets/foto_perfil.png',
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          Row(
+            mainAxisAlignment:
+            MainAxisAlignment.center,
+
             children: [
-              if (_controller.pickedFile != null)
-                Positioned.fill(
-                  child: Image.file(
-                    File(_controller.pickedFile!.path),
-                    fit: BoxFit.cover,
-                  ),
+              if (_tieneFoto) ...[
+                const Icon(
+                  Icons.check_circle_rounded,
+                  size: 19,
+                  color: _verde,
                 ),
-              if (_controller.pickedFile == null || _controller.pickedFile?.name == 'asd')
-                Positioned.fill(
-                  child: Image.asset(
-                    "assets/foto_perfil.png",
-                    fit: BoxFit.cover,
-                  ),
+
+                const SizedBox(width: 7),
+              ],
+
+              Text(
+                _tieneFoto
+                    ? 'Foto capturada'
+                    : 'Tu foto de perfil',
+
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: _tieneFoto
+                      ? _verde
+                      : Colors.black54,
                 ),
+              ),
             ],
           ),
-        ),
-      ), // Si hay una imagen cargada, no aplicar ningún borde
+        ],
+      ),
     );
   }
 
-  Widget _botonTomarFoto() {
+  Widget _instruccionesFoto() {
     return Container(
-      margin: const EdgeInsets.only(top: 5),
-      child: ElevatedButton(
-        onPressed: () {
-          _controller.takePicture();
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primary, // Color del botón
-        ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.camera_alt, color: Colors.black, size: 16,), // Icono de cámara
-            SizedBox(width: 8), // Espacio entre el icono y el texto
-            Text(
-              'Tomar Foto',
-              style: TextStyle(fontSize: 16, color: Colors.black),
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+      ),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+
+        children: [
+          const Text(
+            'Recomendaciones',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: negro,
             ),
-          ],
-        ),
+          ),
+
+          const SizedBox(height: 16),
+
+          _recomendacion(
+            icono: Icons.face_retouching_natural,
+            texto: 'Muestra todo tu rostro.',
+          ),
+
+          const SizedBox(height: 14),
+
+          _recomendacion(
+            icono: Icons.wb_sunny_outlined,
+            texto: 'Busca una buena iluminación.',
+          ),
+
+          const SizedBox(height: 14),
+
+          _recomendacion(
+            icono: Icons.person_outline_rounded,
+            texto: 'Incluye parte de tus hombros.',
+          ),
+        ],
       ),
     );
   }
 
-  Widget _continuarButton() {
-    // Verifica si se ha tomado y cargado una foto
-    bool hasPhoto = _controller.pickedFile != null;
-    return Visibility(
-      visible: hasPhoto,
-      child: ElevatedButton(
-        onPressed: () {
-          // Verificar conexión a Internet antes de ejecutar la acción
-          connectionService.hasInternetConnection().then((hasConnection) {
-            if (hasConnection) {
-              _controller.guardarFotoPerfil();
-            } else {
-              // Llama a alertSinInternet inmediatamente si no hay conexión
-              alertSinInternet();
-            }
-          });
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: azulOscuro, // Color del botón
+  Widget _recomendacion({
+    required IconData icono,
+    required String texto,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF6D5),
+            borderRadius: BorderRadius.circular(11),
+          ),
+
+          child: Icon(
+            icono,
+            size: 21,
+            color: negro,
+          ),
         ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.upload, color: blanco, size: 16,),
-            SizedBox(width: 12),
-            Text(
-              'Subir foto',
-              style: TextStyle(fontSize: 16, color: blanco),
+
+        const SizedBox(width: 12),
+
+        Expanded(
+          child: Text(
+            texto,
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              fontWeight: FontWeight.w500,
+              color: negro,
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 
-  Future alertSinInternet (){
-    return showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Sin Internet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),),
-          content: const Text('Por favor, verifica tu conexión e inténtalo nuevamente.'),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Cierra el diálogo
+  Widget _botones() {
+    return Container(
+      width: double.infinity,
+      color: Colors.white,
+
+      padding: const EdgeInsets.fromLTRB(
+        18, 12, 18, 16,
+      ),
+
+      child: Column(
+        children: [
+          SizedBox(
+            width: double.infinity,
+
+            child: ElevatedButton.icon(
+              onPressed: _verificandoConexion
+                  ? null
+                  : () {
+                _controller.takePicture();
               },
-              child: const Text('Aceptar'),
+
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _tieneFoto
+                    ? Colors.white
+                    : _amarillo,
+
+                foregroundColor: negro,
+                elevation: 0,
+                minimumSize: const Size(0, 52),
+
+                side: BorderSide(
+                  color: _tieneFoto
+                      ? const Color(0xFFDADDE1)
+                      : _amarillo,
+                ),
+
+                shape: RoundedRectangleBorder(
+                  borderRadius:
+                  BorderRadius.circular(15),
+                ),
+              ),
+
+              icon: const Icon(
+                Icons.camera_alt_outlined,
+                size: 22,
+              ),
+
+              label: Text(
+                _tieneFoto
+                    ? 'Volver a tomar foto'
+                    : 'Tomar foto',
+
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+
+          if (_tieneFoto) ...[
+            const SizedBox(height: 10),
+
+            SizedBox(
+              width: double.infinity,
+
+              child: ElevatedButton(
+                onPressed: _verificandoConexion
+                    ? null
+                    : _subirFoto,
+
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _amarillo,
+                  foregroundColor: negro,
+                  elevation: 0,
+                  minimumSize: const Size(0, 54),
+
+                  shape: RoundedRectangleBorder(
+                    borderRadius:
+                    BorderRadius.circular(15),
+                  ),
+                ),
+
+                child: _verificandoConexion
+                    ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: negro,
+                  ),
+                )
+                    : const Row(
+                  mainAxisAlignment:
+                  MainAxisAlignment.center,
+
+                  children: [
+                    Icon(
+                      Icons.cloud_upload_outlined,
+                      size: 22,
+                    ),
+
+                    SizedBox(width: 10),
+
+                    Text(
+                      'Subir foto',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight:
+                        FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _subirFoto() async {
+    if (!_tieneFoto || _verificandoConexion) return;
+
+    setState(() => _verificandoConexion = true);
+
+    try {
+      final conectado =
+      await connectionService.hasInternetConnection();
+
+      if (!mounted) return;
+
+      if (conectado) {
+        _controller.guardarFotoPerfil();
+      } else {
+        await alertSinInternet();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _verificandoConexion = false);
+      }
+    }
+  }
+
+  Future<void> alertSinInternet() {
+    return showDialog<void>(
+      context: context,
+
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+
+          title: const Text(
+            'Sin Internet',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: negro,
+            ),
+          ),
+
+          content: const Text(
+            'Por favor, verifica tu conexión '
+                'e inténtalo nuevamente.',
+          ),
+
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext),
+
+              child: const Text(
+                'Entendido',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: negro,
+                ),
+              ),
             ),
           ],
         );
       },
     );
   }
-
-  Widget _instruccionesFoto(){
-    return const Text('Por favor toma una selfie donde se pueda observar perfectamente toda tu cabeza y parte de los hombros. Verifica que no la tomes a contra luz.',
-      style: TextStyle(
-          fontSize: 14,
-          color: Colors.black,
-          height: 1
-      ),);
-  }
-
 }

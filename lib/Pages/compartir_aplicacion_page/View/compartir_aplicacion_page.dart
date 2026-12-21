@@ -1,99 +1,373 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../helpers/header_text.dart';
 import '../../../src/colors/colors.dart';
 
-class CompartirAplicacionpage extends StatefulWidget {
+class CompartirAplicacionpage extends StatelessWidget {
   const CompartirAplicacionpage({super.key});
 
-  @override
-  State<CompartirAplicacionpage> createState() => _CompartirAplicacionpageState();
-}
+  static const String _linkCliente =
+      'https://play.google.com/store/apps/details?id=com.app_taxis.apptaxis';
 
-class _CompartirAplicacionpageState extends State<CompartirAplicacionpage> {
-  Future<String?> _getLinkFromFirestore(String field) async {
-    try {
-      DocumentSnapshot snapshot = await FirebaseFirestore.instance
-          .collection('Prices')
-          .doc('info')
-          .get();
-      return snapshot[field] as String?;
-    } catch (e) {
-      if (kDebugMode) {
-        print("Error obteniendo el enlace de Firestore: $e");
-      }
-      return null;
-    }
+  static const String _linkConductor =
+      'https://play.google.com/store/apps/details?id=com.apptaxxic.apptaxisc';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF4F5F7),
+
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 70,
+        automaticallyImplyLeading: false,
+        titleSpacing: 16,
+
+        title: Row(
+          children: [
+            Material(
+              color: const Color(0xFFF4F5F7),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => Navigator.pop(context),
+                child: const SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    color: negro,
+                    size: 23,
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            const Expanded(
+              child: Text(
+                'Compartir app',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                  color: negro,
+                ),
+              ),
+            ),
+
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: secundary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Image.asset(
+                'assets/logo_metax_combinado.png',
+                height: 22,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ],
+        ),
+      ),
+
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            18, 24, 18, 24,
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 84,
+                height: 84,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFF1B9),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.share_rounded,
+                  size: 40,
+                  color: negro,
+                ),
+              ),
+
+              const SizedBox(height: 18),
+
+              const Text(
+                'Los buenos viajes\nse comparten',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.7,
+                  height: 1.2,
+                  color: negro,
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              const Text(
+                'Invita a tus amigos y familiares a '
+                    'formar parte de Meta X.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: Colors.black54,
+                ),
+              ),
+
+              const SizedBox(height: 26),
+
+              _tarjetaAplicacion(
+                context: context,
+                titulo: 'Meta X Cliente',
+                descripcion:
+                'Solicita tu taxi de manera fácil.',
+                icono: 'assets/icono_app_client.png',
+                qr: 'assets/qr_metax_cliente.png',
+                mensaje:
+                '¡Viaja con Meta X! 🚕\n'
+                    'Descarga Meta X Cliente y solicita '
+                    'tu taxi de manera fácil.\n\n'
+                    '$_linkCliente',
+              ),
+
+              const SizedBox(height: 14),
+
+              _tarjetaAplicacion(
+                context: context,
+                titulo: 'Meta X Conductor',
+                descripcion:
+                'Conduce y genera ingresos.',
+                icono: 'assets/icono_app_driver.png',
+                qr: 'assets/qrConductor.png',
+                mensaje:
+                '¡Conduce con Meta X! 🚕\n'
+                    'Descarga Meta X Conductor y empieza '
+                    'a manejar con nosotros.\n\n'
+                    '$_linkConductor',
+              ),
+
+              const SizedBox(height: 30),
+
+              const Text(
+                'Sigamos creciendo juntos.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.black38,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
-  void _shareAppLinkViaWhatsAppDriver(BuildContext context) async {
-    const String playStoreUrl =
-        "https://play.google.com/store/apps/details?id=com.apptaxxic.apptaxisc";
+  Widget _tarjetaAplicacion({
+    required BuildContext context,
+    required String titulo,
+    required String descripcion,
+    required String icono,
+    required String qr,
+    required String mensaje,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.asset(
+                  icono,
+                  width: 60,
+                  height: 60,
+                  fit: BoxFit.contain,
+                ),
+              ),
 
-    String message =
-        "Descarga Metax Conductor y empieza a manejar con nosotros 🚕🧭📲\n$playStoreUrl";
+              const SizedBox(width: 14),
 
-    final Uri uri =
-    Uri.parse("https://wa.me/?text=${Uri.encodeComponent(message)}");
+              Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titulo,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: negro,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    Text(
+                      descripcion,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 18),
+
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () =>
+                  _compartirWhatsApp(context, mensaje),
+
+              icon: Image.asset(
+                'assets/icono_whatsapp.png',
+                width: 22,
+                height: 22,
+              ),
+
+              label: const Text(
+                'Compartir por WhatsApp',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+
+              style: ElevatedButton.styleFrom(
+                elevation: 0,
+                backgroundColor:
+                const Color(0xFFE5F4E9),
+                foregroundColor:
+                const Color(0xFF20753B),
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () =>
+                  _mostrarQR(context, titulo, qr),
+
+              icon: const Icon(
+                Icons.qr_code_rounded,
+                size: 21,
+              ),
+
+              label: const Text(
+                'Mostrar código QR',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+
+              style: OutlinedButton.styleFrom(
+                foregroundColor: negro,
+                minimumSize: const Size(0, 48),
+                side: const BorderSide(
+                  color: Color(0xFFDADDE1),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _compartirWhatsApp(
+      BuildContext context,
+      String mensaje,
+      ) async {
+    final uri = Uri.parse(
+      'https://wa.me/?text=${Uri.encodeComponent(mensaje)}',
+    );
 
     try {
-      await launchUrl(
+      final abierto = await launchUrl(
         uri,
         mode: LaunchMode.externalApplication,
       );
-    } catch (e) {
-      if (context.mounted) {
-        _showNoWhatsAppInstalledDialog(context);
-      }
+
+      if (abierto) return;
+    } catch (_) {
+      // Se informa al usuario si no se pudo abrir.
     }
-  }
 
-  void _shareAppLinkViaWhatsAppClient(BuildContext context) async {
-    const String playStoreUrl =
-        "https://play.google.com/store/apps/details?id=com.app_taxis.apptaxis&pcampaignid=web_share";
+    if (!context.mounted) return;
 
-    String message =
-        "¡Ingresando a este enlace podrás descargar Metax Cliente! 🚖📲\n$playStoreUrl";
-
-    final Uri uri =
-    Uri.parse("https://wa.me/?text=${Uri.encodeComponent(message)}");
-
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (e) {
-      if (context.mounted) {
-        _showNoWhatsAppInstalledDialog(context);
-      }
-    }
-  }
-
-
-
-  void _showNoWhatsAppInstalledDialog(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (BuildContext context) {
+      builder: (dialogContext) {
         return AlertDialog(
-          title: Text(
-            'WhatsApp no instalado',
-            style: TextStyle(fontSize: 18.r, fontWeight: FontWeight.w800),
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
           ),
-          content: Text(
-            'No tienes WhatsApp en tu dispositivo. Instálalo e intenta de nuevo',
-            style: TextStyle(fontSize: 14.r),
+          title: const Text(
+            'No pudimos compartir',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: negro,
+            ),
           ),
-          actions: <Widget>[
+          content: const Text(
+            'Comprueba que WhatsApp esté disponible '
+                'en tu dispositivo e inténtalo nuevamente.',
+          ),
+          actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(
-                'Aceptar',
-                style: TextStyle(color: negro, fontWeight: FontWeight.w900, fontSize: 14.r),
+              onPressed: () =>
+                  Navigator.pop(dialogContext),
+              child: const Text(
+                'Entendido',
+                style: TextStyle(
+                  color: negro,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -102,259 +376,103 @@ class _CompartirAplicacionpageState extends State<CompartirAplicacionpage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    ScreenUtil.init(context, designSize: const Size(375, 812));
-    return Scaffold(
-      backgroundColor: blancoCards,
-      appBar: AppBar(
-        backgroundColor: primary.withOpacity(0.7),
-        iconTheme: const IconThemeData(color: negro, size: 30),
-        title: const Text("Compartir App", style: TextStyle(
-            fontWeight: FontWeight.w900,
-            fontSize: 20
-        ),),
-        actions: const <Widget>[
-          Image(
-              height: 40.0,
-              width: 100.0,
-              image: AssetImage('assets/metax_logo.png'))
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(20.r),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(
-              'Opción 1',
-              style: TextStyle(fontSize: 18.r, fontWeight: FontWeight.w800),
-            ),
-            headerText(
-              text: 'Comparte Metax con tus amigos, familiares y personas queridas mediante WhatsApp dando click en alguno de los sigientes iconos:',
-              fontSize: 14.r,
-              fontWeight: FontWeight.w500,
-              color: negro,
-            ),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+  void _mostrarQR(
+      BuildContext context,
+      String titulo,
+      String assetPath,
+      ) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                GestureDetector(
-                  onTap: () async {
-                    String? linkClient = await _getLinkFromFirestore('link_descarga_client');
-                    if (linkClient != null) {
-                      if (context.mounted) {
-                        _shareAppLinkViaWhatsAppClient(context);
-                      }
-                    }
-                  },
-                  child: Column(
-                    children: [
-                      Stack(
-                        children: [
-                          Container(
-                            padding: EdgeInsets.only(left: 25.r, top: 25.r, right: 15.r),
-                            child: Image(
-                              height: 50.r,
-                              width: 50.r,
-                              image: const AssetImage('assets/icono_app_client.png'),
-                            ),
-                          ),
-                          const Image(
-                            height: 35.0,
-                            width: 35.0,
-                            image: AssetImage('assets/icono_compartir_circular.png'),
-                          ),
-                        ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        titulo,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: negro,
+                        ),
                       ),
-                      headerText(
-                        text: 'Cliente',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: negroLetras,
+                    ),
+
+                    IconButton(
+                      tooltip: 'Cerrar',
+                      onPressed: () =>
+                          Navigator.pop(dialogContext),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: negro,
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 10),
+
+                const Text(
+                  'Escanea este código con la cámara '
+                      'de tu celular para descargar la app.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: Colors.black54,
                   ),
                 ),
-                GestureDetector(
-                  onTap: () async {
-                    String? linkDriver = await _getLinkFromFirestore('link_descarga_driver');
-                    if (linkDriver != null) {
-                      if (context.mounted) {
-                        _shareAppLinkViaWhatsAppDriver(context);
-                      }
-                    }
-                  },
-                  child: Column(
-                    children: [
-                      Stack(
-                        children: [
-                          Container(
-                            padding: EdgeInsets.only(left: 25.r, top: 25.r, right: 15.r),
-                            child: Image(
-                              height: 50.r,
-                              width: 50.r,
-                              image: const AssetImage('assets/icono_app_driver.png'),
-                            ),
-                          ),
-                          Image(
-                            height: 35.r,
-                            width: 35.r,
-                            image: const AssetImage('assets/icono_compartir_circular.png'),
-                          ),
-                        ],
+
+                const SizedBox(height: 18),
+
+                Image.asset(
+                  assetPath,
+                  width: 280,
+                  fit: BoxFit.contain,
+                ),
+
+                const SizedBox(height: 18),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () =>
+                        Navigator.pop(dialogContext),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor:
+                      const Color(0xFFF5C518),
+                      foregroundColor: negro,
+                      elevation: 0,
+                      minimumSize: const Size(0, 48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                        BorderRadius.circular(14),
                       ),
-                      headerText(
-                        text: 'Conductor',
-                        fontSize: 12.r,
-                        fontWeight: FontWeight.w700,
-                        color: negroLetras,
+                    ),
+                    child: const Text(
+                      'Listo',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ],
             ),
-
-            const Divider(color: grisMedio),
-            const SizedBox(height: 30),
-            Text(
-              'Opción 2',
-              style: TextStyle(fontSize: 18.r, fontWeight: FontWeight.w800),
-            ),
-            Text(
-              'Dile que escanee el código QR de la app que quiere instalar',
-              style: TextStyle(fontSize: 14.r, fontWeight: FontWeight.w500),
-            ),
-
-            const SizedBox(height: 20),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  qrDriver(),
-                  const SizedBox(width: 30), // Espacio entre las imágenes
-                  qrCliente(),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(2, (index) {
-                return Container(
-                  margin: EdgeInsets.symmetric(horizontal: 5.r),
-                  width: 8.r,
-                  height: 8.r,
-                  decoration: BoxDecoration(
-                    color: index == 0 ? negroLetras : grisMedio, // Punto activo y pasivo
-                    shape: BoxShape.circle,
-                  ),
-                );
-              }),
-            ),
-            const SizedBox(height: 30),
-
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget qrDriver() {
-    return GestureDetector(
-      onTap: () => _showZoomImage('assets/qrConductor.png'),
-      child: Image(
-        height: 250.r,
-        width: 250.r,
-        image: const AssetImage('assets/qrConductor.png'),
-      ),
-    );
-  }
-
-  Widget qrCliente() {
-    return GestureDetector(
-      onTap: () => _showZoomImage('assets/qr_metax_cliente.png'),
-      child: Image(
-        height: 250.r,
-        width: 250.r,
-        image: const AssetImage('assets/qr_metax_cliente.png'),
-      ),
-    );
-  }
-
-  void _showZoomImage(String assetPath) {
-    showGeneralDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: "zoom",
-      barrierColor: Colors.black.withOpacity(0.85),
-      pageBuilder: (_, __, ___) {
-        return Center(
-          child: _ZoomableAssetImage(
-            assetPath: assetPath,
-            size: 320.r, // tamaño del zoom (ajústalo)
           ),
         );
       },
     );
   }
-
 }
-
-class _ZoomableAssetImage extends StatefulWidget {
-  final String assetPath;
-  final double size;
-
-  const _ZoomableAssetImage({
-    required this.assetPath,
-    required this.size,
-  });
-
-  @override
-  State<_ZoomableAssetImage> createState() => _ZoomableAssetImageState();
-}
-
-class _ZoomableAssetImageState extends State<_ZoomableAssetImage> {
-  bool _zoomed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // Arranca con animación al abrir el dialog
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      setState(() => _zoomed = true);
-    });
-  }
-
-  void _close() {
-    setState(() => _zoomed = false);
-    Future.delayed(const Duration(milliseconds: 180), () {
-      if (mounted) Navigator.of(context).pop();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: _close, // 👈 segundo click: vuelve al estado original (cierra)
-      child: AnimatedScale(
-        scale: _zoomed ? 1.0 : 0.85,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeInOut,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16.r),
-          child: Image.asset(
-            widget.assetPath,
-            width: widget.size,
-            height: widget.size,
-            fit: BoxFit.contain,
-          ),
-        ),
-      ),
-    );
-  }
-}
-

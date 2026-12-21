@@ -215,7 +215,7 @@ class TakeCedulaController {
 
         Navigator.pushNamedAndRemoveUntil(
           context,
-          'verificacion_pendiente',
+          'splash',
               (route) => false,
         );
       }

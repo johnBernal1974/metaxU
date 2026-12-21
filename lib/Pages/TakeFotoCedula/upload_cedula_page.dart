@@ -1,7 +1,8 @@
-
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+
 import '../../src/colors/colors.dart';
 import '../../helpers/conectivity_service.dart';
 import 'take_cedula_controller.dart';
@@ -10,34 +11,59 @@ class UploadCedulaPage extends StatefulWidget {
   const UploadCedulaPage({super.key});
 
   @override
-  State<UploadCedulaPage> createState() => _UploadCedulaPageState();
+  State<UploadCedulaPage> createState() =>
+      _UploadCedulaPageState();
 }
 
 class _UploadCedulaPageState extends State<UploadCedulaPage> {
-  late TakeCedulaController _controller;
-  final ConnectionService connectionService = ConnectionService();
-  String tipoCedula = 'ambas'; // frontal | reverso | ambas
+  final TakeCedulaController _controller =
+  TakeCedulaController();
+
+  final ConnectionService connectionService =
+  ConnectionService();
+
+  static const Color _fondo = Color(0xFFF4F5F7);
+  static const Color _amarillo = Color(0xFFF5C518);
+  static const Color _verde = Color(0xFF20753B);
+  static const Color _rojo = Color(0xFFB83B3B);
+
+  String tipoCedula = 'ambas';
   String? mensaje;
+
+  bool _subiendo = false;
+
+  bool get _puedeSubir =>
+      tipoCedula == 'ambas'
+          ? _controller.hasBoth
+          : tipoCedula == 'frontal'
+          ? _controller.frontFile != null
+          : _controller.backFile != null;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
+    final args =
+    ModalRoute.of(context)?.settings.arguments as Map?;
 
     tipoCedula = (args?['tipo'] ?? 'ambas').toString();
     mensaje = args?['mensaje'];
   }
 
-
-
   @override
   void initState() {
     super.initState();
-    _controller = TakeCedulaController();
+
     SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _controller.init(context, refresh);
     });
+  }
+
+  @override
+  void dispose() {
+    connectionService.dispose();
+    super.dispose();
   }
 
   void refresh() {
@@ -46,236 +72,578 @@ class _UploadCedulaPageState extends State<UploadCedulaPage> {
 
   @override
   Widget build(BuildContext context) {
-    // ✅ condición para habilitar botón según tipo
-    final bool puedeSubir = (tipoCedula == 'ambas')
-        ? _controller.hasBoth
-        : (tipoCedula == 'frontal')
-        ? (_controller.frontFile != null)
-        : (_controller.backFile != null);
-
     return Scaffold(
+      backgroundColor: _fondo,
+
       appBar: AppBar(
-        backgroundColor: primary,
-        iconTheme: const IconThemeData(color: negro, size: 30),
-        title: const Text(
-          "Cédula",
-          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 70,
+
+        leading: IconButton(
+          onPressed: _subiendo
+              ? null
+              : () => Navigator.maybePop(context),
+
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: negro,
+          ),
         ),
-        actions: const <Widget>[
-          Image(
-            height: 40.0,
-            width: 100.0,
-            image: AssetImage('assets/metax_logo.png'),
-          )
+
+        title: const Text(
+          'Cédula',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: negro,
+          ),
+        ),
+
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 8,
+            ),
+            decoration: BoxDecoration(
+              color: secundary,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Image.asset(
+              'assets/logo_metax_combinado.png',
+              height: 22,
+              fit: BoxFit.contain,
+            ),
+          ),
         ],
       ),
-      body: Container(
-        padding: const EdgeInsets.only(left: 25, right: 25),
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              const SizedBox(height: 15),
-              const Column(
-                children: [
-                  Icon(Icons.verified_user, size: 48, color: primary),
-                  SizedBox(height: 12),
-                  Text(
-                    'Más seguridad para todos',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.black,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Verificar tu cédula nos permite proteger tu cuenta, evitar suplantaciones '
-                        'y garantizar viajes más seguros para conductores y pasajeros.\n\n'
-                        'Tus documentos se usan únicamente para validación interna y '
-                        'no se comparten con terceros.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.black54,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
 
-              // 🔐 micro-sello + botón info
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 10,
-                runSpacing: 8,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: Colors.green.withOpacity(0.35)),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.lock, size: 16, color: Colors.green),
-                        SizedBox(width: 6),
-                        Text(
-                          'Información protegida y cifrada',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.green,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: _showInfoSheet,
-                    child: const Text(
-                      '¿Por qué te pedimos esto?',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 20),
-              if (mensaje != null)
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 15),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    mensaje!,
-                    style: const TextStyle(
-                      color: Colors.red,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  18, 24, 18, 20,
                 ),
 
-              const SizedBox(height: 20),
+                child: Column(
+                  crossAxisAlignment:
+                  CrossAxisAlignment.stretch,
 
-              // ✅ SOLO muestra FRONTAL si aplica
-              if (tipoCedula == 'frontal' || tipoCedula == 'ambas')
-                _cardFoto(
-                  titulo: 'Cédula Parte Delantera',
-                  file: _controller.frontFile,
-                  onTap: _controller.takeFront,
-                ),
+                  children: [
+                    const Text(
+                      'Verifica tu identidad',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.7,
+                        color: negro,
+                      ),
+                    ),
 
-              // ✅ espacio SOLO si también va reverso
-              if (tipoCedula == 'ambas') const SizedBox(height: 14),
+                    const SizedBox(height: 10),
 
-              // ✅ SOLO muestra REVERSO si aplica
-              if (tipoCedula == 'reverso' || tipoCedula == 'ambas')
-                _cardFoto(
-                  titulo: 'Cédula Parte Trasera',
-                  file: _controller.backFile,
-                  onTap: _controller.takeBack,
-                ),
+                    const Text(
+                      'Ayúdanos a proteger tu cuenta '
+                          'y construir una comunidad más segura.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: Colors.black54,
+                      ),
+                    ),
 
-              const SizedBox(height: 50),
+                    const SizedBox(height: 16),
 
-              // ✅ Botón subir según tipo
-              Visibility(
-                visible: puedeSubir,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    final hasConnection = await connectionService.hasInternetConnection();
-                    if (!hasConnection) {
-                      _alertSinInternet();
-                      return;
-                    }
+                    _informacionSeguridad(),
 
-                    // ✅ IMPORTANTE: aquí debe recibir tipo (paso siguiente en controller)
-                    await _controller.guardarCedula(tipo: tipoCedula);
-                  },
-                  style: ElevatedButton.styleFrom(backgroundColor: azulOscuro),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.upload, color: blanco, size: 16),
-                      SizedBox(width: 12),
-                      Text('Subir cédula', style: TextStyle(fontSize: 16, color: blanco)),
+                    const SizedBox(height: 20),
+
+                    if (mensaje != null &&
+                        mensaje!.trim().isNotEmpty) ...[
+                      _mensajeRechazo(),
+                      const SizedBox(height: 16),
                     ],
-                  ),
+
+                    if (tipoCedula == 'frontal' ||
+                        tipoCedula == 'ambas')
+                      _cardFoto(
+                        titulo: 'Parte delantera',
+                        file: _controller.frontFile,
+                        onTap: _controller.takeFront,
+                      ),
+
+                    if (tipoCedula == 'ambas')
+                      const SizedBox(height: 14),
+
+                    if (tipoCedula == 'reverso' ||
+                        tipoCedula == 'ambas')
+                      _cardFoto(
+                        titulo: 'Parte trasera',
+                        file: _controller.backFile,
+                        onTap: _controller.takeBack,
+                      ),
+
+                    const SizedBox(height: 20),
+
+                    const Text(
+                      'Asegúrate de que toda la información '
+                          'sea visible y esté bien iluminada.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ],
                 ),
               ),
+            ),
 
-              const SizedBox(height: 70),
-            ],
-          ),
+            if (_puedeSubir || _subiendo)
+              _botonSubir(),
+          ],
         ),
       ),
     );
   }
 
+  Widget _informacionSeguridad() {
+    return Container(
+      padding: const EdgeInsets.all(14),
 
-  void _showInfoSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true, // ✅ permite usar más altura
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF5ED),
+        borderRadius: BorderRadius.circular(16),
       ),
-      builder: (_) {
-        return const SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(18),
+
+      child: Row(
+        children: [
+          const Icon(
+            Icons.verified_user_outlined,
+            color: _verde,
+            size: 28,
+          ),
+
+          const SizedBox(width: 12),
+
+          const Expanded(
+            child: Text(
+              'Verificación de identidad',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: _verde,
+              ),
+            ),
+          ),
+
+          TextButton(
+            onPressed: _subiendo
+                ? null
+                : _showInfoSheet,
+
+            style: TextButton.styleFrom(
+              foregroundColor: _verde,
+            ),
+
+            child: const Text(
+              '¿Por qué?',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _mensajeRechazo() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF1F1),
+        borderRadius: BorderRadius.circular(16),
+      ),
+
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            color: _rojo,
+            size: 23,
+          ),
+
+          const SizedBox(width: 10),
+
+          Expanded(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
               children: [
-                Center(
-                  child: Icon(Icons.security, size: 40, color: Colors.black87),
-                ),
-                SizedBox(height: 10),
-                Center(
-                  child: Text(
-                    'Verificación de identidad',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                const Text(
+                  'Debes actualizar tu documento',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: _rojo,
                   ),
                 ),
-                SizedBox(height: 14),
 
-                Text('¿Quién revisa?', style: TextStyle(fontWeight: FontWeight.w900)),
-                SizedBox(height: 4),
+                const SizedBox(height: 5),
+
                 Text(
-                  'Nuestro equipo de verificación revisa las fotos únicamente para confirmar '
+                  mensaje!,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: _rojo,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _cardFoto({
+    required String titulo,
+    required File? file,
+    required VoidCallback onTap,
+  }) {
+    final tieneFoto = file != null;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+      ),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  titulo,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: negro,
+                  ),
+                ),
+              ),
+
+              if (tieneFoto)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: _verde,
+                  size: 23,
+                ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+
+            child: Container(
+              width: double.infinity,
+              height: tieneFoto ? 180 : 105,
+              color: _fondo,
+
+              child: tieneFoto
+                  ? Image.file(
+                file!,
+                fit: BoxFit.contain,
+              )
+                  : const Column(
+                mainAxisAlignment:
+                MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.credit_card_rounded,
+                    size: 36,
+                    color: Colors.black26,
+                  ),
+
+                  SizedBox(height: 8),
+
+                  Text(
+                    'Fotografía pendiente',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.black45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          ElevatedButton.icon(
+            onPressed: _subiendo ? null : onTap,
+
+            style: ElevatedButton.styleFrom(
+              backgroundColor: tieneFoto
+                  ? Colors.white
+                  : _amarillo,
+
+              foregroundColor: negro,
+              elevation: 0,
+              minimumSize: const Size(0, 46),
+
+              side: BorderSide(
+                color: tieneFoto
+                    ? const Color(0xFFDADDE1)
+                    : _amarillo,
+              ),
+
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(13),
+              ),
+            ),
+
+            icon: const Icon(
+              Icons.camera_alt_outlined,
+              size: 20,
+            ),
+
+            label: Text(
+              tieneFoto
+                  ? 'Volver a tomar foto'
+                  : 'Tomar foto',
+
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _botonSubir() {
+    return Container(
+      width: double.infinity,
+      color: Colors.white,
+
+      padding: const EdgeInsets.fromLTRB(
+        18, 12, 18, 16,
+      ),
+
+      child: ElevatedButton(
+        onPressed: _subiendo ? null : _subirCedula,
+
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _amarillo,
+          foregroundColor: negro,
+          elevation: 0,
+          minimumSize: const Size(0, 54),
+
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+        ),
+
+        child: _subiendo
+            ? const Row(
+          mainAxisAlignment:
+          MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: negro,
+              ),
+            ),
+
+            SizedBox(width: 12),
+
+            Text(
+              'Subiendo documento...',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        )
+            : const Row(
+          mainAxisAlignment:
+          MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.cloud_upload_outlined,
+              size: 22,
+            ),
+
+            SizedBox(width: 10),
+
+            Text(
+              'Subir cédula',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _subirCedula() async {
+    if (!_puedeSubir || _subiendo) return;
+
+    setState(() => _subiendo = true);
+
+    try {
+      final conectado =
+      await connectionService.hasInternetConnection();
+
+      if (!mounted) return;
+
+      if (!conectado) {
+        await _alertSinInternet();
+        return;
+      }
+
+      await _controller.guardarCedula(
+        tipo: tipoCedula,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _subiendo = false);
+      }
+    }
+  }
+
+  void _showInfoSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(28),
+        ),
+      ),
+
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              22, 4, 22, 24,
+            ),
+
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment:
+              CrossAxisAlignment.stretch,
+
+              children: [
+                const Center(
+                  child: Icon(
+                    Icons.verified_user_outlined,
+                    size: 42,
+                    color: _verde,
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+
+                const Text(
+                  'Verificación de identidad',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: negro,
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                _detalleInformacion(
+                  titulo: '¿Quién revisa?',
+                  descripcion:
+                  'Nuestro equipo de verificación '
+                      'revisa las fotografías para confirmar '
                       'que la identidad coincide con la cuenta.',
-                  style: TextStyle(color: Colors.black54, height: 1.25),
                 ),
-                SizedBox(height: 12),
 
-                Text('¿Cuánto tarda?', style: TextStyle(fontWeight: FontWeight.w900)),
-                SizedBox(height: 4),
-                Text(
-                  'Normalmente toma pocos minutos. En horas de alta demanda puede tardar un poco más.',
-                  style: TextStyle(color: Colors.black54, height: 1.25),
-                ),
-                SizedBox(height: 12),
+                const SizedBox(height: 18),
 
-                Text('¿Qué pasa si no la subes?', style: TextStyle(fontWeight: FontWeight.w900)),
-                SizedBox(height: 4),
-                Text(
-                  'Puedes explorar la app, pero para continuar con nuevas solicitudes (por seguridad) '
-                      'te pediremos completar este paso.',
-                  style: TextStyle(color: Colors.black54, height: 1.25),
+                _detalleInformacion(
+                  titulo: '¿Cuánto tarda?',
+                  descripcion:
+                  'El tiempo de revisión depende '
+                      'de la disponibilidad de nuestro equipo.',
                 ),
-                SizedBox(height: 10),
+
+                const SizedBox(height: 18),
+
+                _detalleInformacion(
+                  titulo: '¿Qué pasa si no la subes?',
+                  descripcion:
+                  'Puedes explorar la aplicación, '
+                      'pero para continuar con nuevas '
+                      'solicitudes te pediremos completar '
+                      'la verificación.',
+                ),
+
+                const SizedBox(height: 24),
+
+                ElevatedButton(
+                  onPressed: () =>
+                      Navigator.pop(sheetContext),
+
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _amarillo,
+                    foregroundColor: negro,
+                    elevation: 0,
+                    minimumSize: const Size(0, 52),
+
+                    shape: RoundedRectangleBorder(
+                      borderRadius:
+                      BorderRadius.circular(15),
+                    ),
+                  ),
+
+                  child: const Text(
+                    'Entendido',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -284,65 +652,79 @@ class _UploadCedulaPageState extends State<UploadCedulaPage> {
     );
   }
 
-
-
-  Widget _cardFoto({
+  Widget _detalleInformacion({
     required String titulo,
-    required File? file,
-    required VoidCallback onTap,
+    required String descripcion,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: blancoCards,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: primary, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(titulo, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 10),
-          Container(
-            height: 200,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: Colors.grey[200],
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: file == null
-                ? const Center(child: Text('Aún no has tomado esta foto'))
-                : ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.file(file, fit: BoxFit.cover),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          titulo,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: negro,
           ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: ElevatedButton.icon(
-              onPressed: onTap,
-              style: ElevatedButton.styleFrom(backgroundColor: primary),
-              icon: const Icon(Icons.camera_alt, color: Colors.black, size: 16),
-              label: const Text('Tomar foto', style: TextStyle(color: Colors.black)),
-            ),
-          )
-        ],
-      ),
+        ),
+
+        const SizedBox(height: 6),
+
+        Text(
+          descripcion,
+          style: const TextStyle(
+            fontSize: 13,
+            height: 1.5,
+            color: Colors.black54,
+          ),
+        ),
+      ],
     );
   }
 
-  Future<void> _alertSinInternet() async {
-    await showDialog(
+  Future<void> _alertSinInternet() {
+    return showDialog<void>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Sin Internet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-        content: const Text('Por favor, verifica tu conexión e inténtalo nuevamente.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Aceptar')),
-        ],
-      ),
+
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+
+          title: const Text(
+            'Sin Internet',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: negro,
+            ),
+          ),
+
+          content: const Text(
+            'Por favor, verifica tu conexión '
+                'e inténtalo nuevamente.',
+          ),
+
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext),
+
+              child: const Text(
+                'Entendido',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: negro,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

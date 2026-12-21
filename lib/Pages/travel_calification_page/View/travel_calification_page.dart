@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
+
 import '../../../helpers/conectivity_service.dart';
 import '../../../src/colors/colors.dart';
 import '../travel_calification_controller/travel_calification_controller.dart';
@@ -11,275 +11,40 @@ class TravelCalificationPage extends StatefulWidget {
   const TravelCalificationPage({super.key});
 
   @override
-  State<TravelCalificationPage> createState() => _TravelCalificationPageState();
+  State<TravelCalificationPage> createState() =>
+      _TravelCalificationPageState();
 }
 
-class _TravelCalificationPageState extends State<TravelCalificationPage> {
+class _TravelCalificationPageState
+    extends State<TravelCalificationPage> {
 
-  late TravelCalificationController _controller;
-  String? tarifaFormatted;
-  final ConnectionService connectionService = ConnectionService();
+  final TravelCalificationController _controller =
+  TravelCalificationController();
+
+  final ConnectionService connectionService =
+  ConnectionService();
+
+  final _money = NumberFormat.currency(
+    locale: 'es_CO',
+    symbol: '\$',
+    decimalDigits: 0,
+    customPattern: '¤#,##0',
+  );
+
   bool isLoading = false;
 
+  static const Color _verde = Color(0xFF20753B);
+  static const Color _amarillo = Color(0xFFF5C518);
+  static const Color _fondo = Color(0xFFF4F5F7);
 
   @override
   void initState() {
     super.initState();
-    _controller = TravelCalificationController();
-    SchedulerBinding.instance.addPostFrameCallback((timeStamp) {
+
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _controller.init(context, refresh);
     });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    ScreenUtil.init(context, designSize: const Size(375, 812));
-    return PopScope(
-      canPop: false,
-      child: Scaffold(
-        backgroundColor: blancoCards,
-        key: _controller.key,
-        body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch, // Asegura que la columna se extienda horizontalmente
-            children: [
-              Expanded(
-                child: ListView(
-                  children: [
-                    _tituloNotificacion(),
-                    SizedBox(height: 30.r),
-                    _infoOrigenDestino(),
-                    SizedBox(height: 30.r),
-                    _tarifa(),
-                    SizedBox(height: 30.r),
-                    _subtituloCuantasEstrellas(),
-                    SizedBox(height: 10.r),
-                    _ratingBar (),
-                    if ((_controller.calification ?? 0) >
-                        0)
-
-                      _feedbackDinamico(),
-
-                  ],
-                ),
-              ),
-              _botones(), // Mueve los botones fuera del Expanded
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _subtituloCuantasEstrellas() {
-
-    final rating =
-        _controller.calification ?? 0;
-
-    final positiva =
-        rating >= 4;
-
-    final negativa =
-        rating > 0 && rating < 4;
-
-    return Column(
-
-      children: [
-
-        if (rating > 0) ...[
-
-          AnimatedContainer(
-
-            duration:
-            const Duration(
-              milliseconds: 250,
-            ),
-
-            padding:
-            const EdgeInsets.all(18),
-
-            decoration: BoxDecoration(
-
-              shape: BoxShape.circle,
-
-              color:
-
-              positiva
-
-                  ? Colors.green
-                  .withOpacity(0.15)
-
-                  : Colors.red
-                  .withOpacity(0.15),
-            ),
-
-            child: Icon(
-
-              positiva
-
-                  ? Icons.sentiment_very_satisfied
-
-                  : Icons.sentiment_very_dissatisfied,
-
-              color:
-
-              positiva
-
-                  ? Colors.green
-
-                  : Colors.red,
-
-              size: 55,
-            ),
-          ),
-
-          const SizedBox(height: 14),
-        ],
-
-        Text(
-
-          negativa
-
-              ? '¿Qué debe mejorar el conductor?'
-
-              : '¿Cuántas estrellas le das al conductor?',
-
-          style: TextStyle(
-
-            color:
-
-            negativa
-                ? Colors.red
-
-                : Colors.black,
-
-            fontSize: 16,
-
-            fontWeight:
-            FontWeight.w900,
-          ),
-
-          textAlign:
-          TextAlign.center,
-        ),
-
-        if (positiva) ...[
-
-          const SizedBox(height: 8),
-
-          const Text(
-
-            '¡Gracias por confiar en MetaX!',
-
-            style: TextStyle(
-
-              fontSize: 13,
-
-              fontWeight:
-              FontWeight.w600,
-
-              color: Colors.green,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _tituloNotificacion(){
-    return Container(
-      alignment: Alignment.center,
-      width: double.infinity,
-      padding: const EdgeInsets.only(left: 25, right: 25, top: 15, bottom: 15),
-      decoration: BoxDecoration(
-          borderRadius: const BorderRadius.only(
-              bottomRight: Radius.circular(70),
-              bottomLeft: Radius.circular(70)),
-          color: primary.withOpacity(0.7),
-          boxShadow: const [BoxShadow(
-            color: gris,
-            offset: Offset(5,5),
-            blurRadius: 5,
-          )]),
-      child: const Text('Servicio Finalizado', style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              color: Colors.black,
-        height: 1.2
-          ),
-      textAlign: TextAlign.center),
-    );
-  }
-
-  Widget _infoOrigenDestino(){
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.start,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 100.r,
-          padding: EdgeInsets.only(left: 10.r, top: 2.r, bottom: 2.r),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.only(
-                bottomRight: Radius.circular(70.r),
-                topRight: Radius.circular(70.r)),
-            color: blanco,
-          ),
-          child: Row(
-            children: [
-              Image.asset('assets/ubicacion_client.png', height: 12, width: 12),
-              const SizedBox(width: 10),
-              const Text('Origen', style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: negro)),
-            ],
-          ),
-        ),
-        Container(
-          margin: const EdgeInsets.only(left: 35, right: 15, top: 5),
-          child: Text(_controller.travelHistory?.from ?? '', style: const TextStyle(
-              fontWeight: FontWeight.w900,fontSize: 16, color: negro), maxLines: 2),
-        ),
-        const SizedBox(height: 10),
-        const Divider(color: grisMedio,height: 1,indent: 2, endIndent: 2),
-        const SizedBox(height: 15),
-        Container(
-          width: 100,
-          padding: const EdgeInsets.only(left: 10, top: 2, bottom: 2),
-          decoration: const BoxDecoration(
-            borderRadius: BorderRadius.only(
-                bottomRight: Radius.circular(70),
-                topRight: Radius.circular(70)),
-            color: blanco,
-          ),
-          child: Row(
-            children: [
-              Image.asset('assets/marker_destino.png', height: 11, width: 11),
-              const SizedBox(width: 10),
-              const Text('Destino', style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: negro)),
-            ],
-          ),
-        ),
-        Container(
-          margin: const EdgeInsets.only(left: 35, right: 15, top: 5),
-          child: Text(_controller.travelHistory?.to ?? '', style: const TextStyle(
-              fontWeight: FontWeight.w900,fontSize: 16, color: negro), maxLines: 2),
-        ),
-        const SizedBox(height: 15),
-        const Divider(color: grisMedio,height: 1,indent: 2, endIndent: 2)
-      ],
-    );
-  }
-
-  void formateartarifa() {
-    String tarifa = _controller.travelHistory?.tarifa.toString() ?? '';
-    double tarifaDouble = double.tryParse(tarifa) ?? 0.0;
-    NumberFormat formatter = NumberFormat('#,###', 'es_ES');
-    tarifaFormatted = '\$ ${formatter.format(tarifaDouble)}';
   }
 
   @override
@@ -288,438 +53,633 @@ class _TravelCalificationPageState extends State<TravelCalificationPage> {
     super.dispose();
   }
 
-  Widget _feedbackDinamico() {
+  @override
+  Widget build(BuildContext context) {
+    final viaje = _controller.travelHistory;
 
-    final esPositiva =
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        key: _controller.key,
+        backgroundColor: _fondo,
 
-        (_controller.calification ?? 0)
-            >= 4;
-
-    final opciones = esPositiva
-
-        ? _controller.opcionesPositivas
-
-        : _controller.opcionesNegativas;
-
-    final seleccionadas = esPositiva
-
-        ? _controller.aspectosPositivos
-
-        : _controller.aspectosNegativos;
-
-    return Container(
-
-      margin: const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 25,
-      ),
-
-      padding: const EdgeInsets.all(18),
-
-      decoration: BoxDecoration(
-
-        color: Colors.white,
-
-        borderRadius:
-        BorderRadius.circular(20),
-
-        boxShadow: [
-
-          BoxShadow(
-
-            color:
-            Colors.black.withOpacity(0.05),
-
-            blurRadius: 10,
-
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-
-      child: Column(
-
-        crossAxisAlignment:
-        CrossAxisAlignment.start,
-
-        children: [
-
-          Text(
-
-            esPositiva
-
-                ? '¿Qué fue lo que más te gustó?'
-
-                : '¿Qué ocurrió durante el servicio?',
-
-            style: const TextStyle(
-
-              fontSize: 16,
-
-              fontWeight:
-              FontWeight.w900,
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          Wrap(
-
-            spacing: 10,
-
-            runSpacing: 10,
-
-            children:
-
-            opciones.map((opcion) {
-
-              final selected =
-
-              seleccionadas.contains(
-                opcion,
-              );
-
-              return GestureDetector(
-
-                onTap: () {
-
-                  setState(() {
-
-                    if (selected) {
-
-                      seleccionadas.remove(
-                        opcion,
-                      );
-
-                    } else {
-
-                      seleccionadas.add(
-                        opcion,
-                      );
-                    }
-                  });
-                },
-
-                child: AnimatedContainer(
-
-                  duration:
-                  const Duration(
-                    milliseconds: 180,
-                  ),
-
-                  padding:
-                  const EdgeInsets.symmetric(
-
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-
-                  decoration: BoxDecoration(
-
-                    color:
-
-                    selected
-
-                        ? primary.withOpacity(
-                      0.18,
-                    )
-
-                        : Colors.grey.shade100,
-
-                    borderRadius:
-                    BorderRadius.circular(30),
-
-                    border: Border.all(
-
-                      color:
-
-                      selected
-
-                          ? primary
-
-                          : Colors.grey.shade300,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                color: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 16,
+                ),
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
                     ),
-                  ),
-
-                  child: Text(
-
-                    opcion,
-
-                    style: TextStyle(
-
-                      fontWeight:
-                      FontWeight.w700,
-
-                      color:
-
-                      selected
-
-                          ? Colors.black
-
-                          : Colors.grey.shade700,
+                    decoration: BoxDecoration(
+                      color: secundary,
+                      borderRadius:
+                      BorderRadius.circular(12),
+                    ),
+                    child: Image.asset(
+                      'assets/logo_metax_combinado.png',
+                      height: 25,
+                      fit: BoxFit.contain,
                     ),
                   ),
                 ),
-              );
-            }).toList(),
+              ),
+
+              Expanded(
+                child: viaje == null
+                    ? const Center(
+                  child: CircularProgressIndicator(
+                    color: gris,
+                  ),
+                )
+                    : ListView(
+                  padding:
+                  const EdgeInsets.fromLTRB(
+                    16, 20, 16, 20,
+                  ),
+                  keyboardDismissBehavior:
+                  ScrollViewKeyboardDismissBehavior
+                      .onDrag,
+                  children: [
+                    _encabezado(),
+
+                    const SizedBox(height: 22),
+
+                    _recorrido(),
+
+                    const SizedBox(height: 12),
+
+                    _tarifa(),
+
+                    const SizedBox(height: 12),
+
+                    _valoracion(),
+                  ],
+                ),
+              ),
+
+              _botones(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tarjeta({required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _encabezado() {
+    return Column(
+      children: [
+        Container(
+          width: 66,
+          height: 66,
+          decoration: const BoxDecoration(
+            color: Color(0xFFE5F4E9),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.check_rounded,
+            size: 40,
+            color: _verde,
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        const Text(
+          '¡Llegaste a tu destino!',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.7,
+            height: 1.2,
+            color: negro,
+          ),
+        ),
+
+        const SizedBox(height: 8),
+
+        const Text(
+          'Gracias por viajar con Meta X.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13,
+            color: Colors.black54,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _recorrido() {
+    final viaje = _controller.travelHistory;
+
+    return _tarjeta(
+      child: Column(
+        children: [
+          _puntoRecorrido(
+            titulo: 'ORIGEN',
+            direccion: viaje?.from ?? '',
+            icono: Icons.radio_button_checked_rounded,
+            color: _verde,
           ),
 
-          const SizedBox(height: 20),
+          const Divider(
+            height: 26,
+            color: Color(0xFFEEEEEE),
+          ),
 
-          TextField(
-
-            controller:
-            _controller
-                .comentarioController,
-
-            maxLines: 4,
-
-            decoration: InputDecoration(
-
-              hintText:
-
-              esPositiva
-
-                  ? '¿Qué fue lo mejor del servicio?'
-
-                  : '¿En qué debe mejorar el conductor?',
-
-              filled: true,
-
-              fillColor:
-              Colors.grey.shade100,
-
-              border: OutlineInputBorder(
-
-                borderRadius:
-                BorderRadius.circular(16),
-
-                borderSide: BorderSide.none,
-              ),
-            ),
+          _puntoRecorrido(
+            titulo: 'DESTINO',
+            direccion: viaje?.to ?? '',
+            icono: Icons.location_on_rounded,
+            color: const Color(0xFFD6A800),
           ),
         ],
       ),
     );
   }
 
-  Widget _ratingBar () {
-    return Center(
-        child: RatingBar.builder(
-
-          itemBuilder: (context, _) => Icon(
-
-            Icons.star,
-
-            color: Colors.orange.shade300,
+  Widget _puntoRecorrido({
+    required String titulo,
+    required String direccion,
+    required IconData icono,
+    required Color color,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Icon(
+            icono,
+            size: 23,
+            color: color,
           ),
+        ),
 
-          itemCount: 5,
+        const SizedBox(width: 12),
 
-          initialRating:
-          (_controller.calification ?? 0)
-              .toDouble(),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titulo,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: Colors.black45,
+                ),
+              ),
 
-          direction: Axis.horizontal,
+              const SizedBox(height: 5),
 
-          itemSize: 35,
-
-          itemPadding:
-          const EdgeInsets.symmetric(
-            horizontal: 4,
+              Text(
+                direccion.isEmpty
+                    ? 'Sin información'
+                    : direccion,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  height: 1.4,
+                  color: negro,
+                ),
+              ),
+            ],
           ),
-
-          allowHalfRating: true,
-
-          unratedColor: grisMedio,
-
-          onRatingUpdate: (ratingBar) {
-
-            setState(() {
-
-              _controller.calification =
-                  ratingBar;
-
-              if (ratingBar >= 4) {
-
-                _controller
-                    .aspectosNegativos
-                    .clear();
-
-              } else {
-
-                _controller
-                    .aspectosPositivos
-                    .clear();
-              }
-            });
-          },
-        )
+        ),
+      ],
     );
   }
 
   Widget _tarifa() {
+    final viaje = _controller.travelHistory;
 
-    final tarifa =
-
-        _controller.travelHistory
-            ?.tarifa
-
-            ??
-
-            0;
-
-    final descuento =
-        _controller.travelHistory
-            ?.tarifaDescuento ?? 0;
-
+    final tarifa = viaje?.tarifa ?? 0;
+    final descuento = viaje?.tarifaDescuento ?? 0;
     final totalCliente =
-        _controller.travelHistory
-            ?.totalClientePaga
-            ?? tarifa;
+        viaje?.totalClientePaga ?? tarifa;
 
     final tienePromo = descuento > 0;
 
-    final esGratis =
-        totalCliente <= 0;
+    final total = tienePromo
+        ? totalCliente
+        : tarifa;
 
-    return Container(
+    final esGratis = total <= 0;
 
-      margin: const EdgeInsets.symmetric(
-        horizontal: 20,
-      ),
+    final colorTotal = tienePromo || esGratis
+        ? _verde
+        : negro;
 
-      padding: const EdgeInsets.all(18),
+    return _tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Resumen del pago',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: negro,
+            ),
+          ),
 
-      decoration: BoxDecoration(
+          const SizedBox(height: 16),
 
-        color: Colors.white,
+          if (tienePromo) ...[
+            _filaPago(
+              titulo: 'Valor del viaje',
+              valor: _money.format(tarifa),
+            ),
 
-        borderRadius:
-        BorderRadius.circular(20),
+            const SizedBox(height: 12),
 
-        boxShadow: [
+            _filaPago(
+              titulo: 'Bono Meta X',
+              valor: '- ${_money.format(descuento)}',
+              promocion: true,
+            ),
 
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            const SizedBox(height: 16),
+          ],
+
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: tienePromo || esGratis
+                  ? const Color(0xFFF0F8F2)
+                  : _fondo,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+              children: [
+                Text(
+                  esGratis
+                      ? 'TU VIAJE ES GRATIS'
+                      : 'DEBES PAGAR',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                    color: colorTotal,
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                Text(
+                  esGratis
+                      ? 'Viaje gratis'
+                      : _money.format(total),
+                  style: TextStyle(
+                    fontSize: 29,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.7,
+                    color: colorTotal,
+                  ),
+                ),
+
+                if (tienePromo) ...[
+                  const SizedBox(height: 10),
+
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.card_giftcard_rounded,
+                        size: 18,
+                        color: _verde,
+                      ),
+
+                      const SizedBox(width: 8),
+
+                      Expanded(
+                        child: Text(
+                          esGratis
+                              ? '¡Meta X invitó tu viaje!'
+                              : 'Disfrutaste un bono Meta X.',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: _verde,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
 
+  Widget _filaPago({
+    required String titulo,
+    required String valor,
+    bool promocion = false,
+  }) {
+    return Row(
+      children: [
+        if (promocion) ...[
+          const Icon(
+            Icons.card_giftcard_rounded,
+            size: 17,
+            color: _verde,
+          ),
+
+          const SizedBox(width: 6),
+        ],
+
+        Expanded(
+          child: Text(
+            titulo,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: promocion
+                  ? _verde
+                  : Colors.black54,
+            ),
+          ),
+        ),
+
+        Text(
+          valor,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: promocion ? _verde : negro,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _valoracion() {
+    final rating =
+    (_controller.calification ?? 0).toDouble();
+
+    return _tarjeta(
       child: Column(
-
         children: [
+          const Text(
+            '¿Cómo estuvo tu viaje?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
+              color: negro,
+            ),
+          ),
 
-          if (tienePromo) ...[
+          const SizedBox(height: 7),
 
-            _itemCobro(
-              'Valor del viaje',
-              tarifa,
+          const Text(
+            'Califica la atención de tu conductor.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.black54,
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          _ratingBar(),
+
+          const SizedBox(height: 14),
+
+          Text(
+            _mensajeCalificacion(rating),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: rating >= 4
+                  ? _verde
+                  : Colors.black54,
+            ),
+          ),
+
+          if (rating > 0) ...[
+            const Divider(
+              height: 32,
+              color: Color(0xFFEEEEEE),
             ),
 
-            Padding(
-
-              padding:
-              const EdgeInsets.symmetric(
-                vertical: 10,
-              ),
-
-              child: _itemCobro(
-
-                'Bono MetaX',
-
-                -descuento,
-
-                color: Colors.green,
-              ),
-            ),
-
-            const Divider(),
-
-            _itemCobro(
-
-              esGratis
-                  ? 'Viaje gratis'
-                  : 'Debes pagar',
-
-              totalCliente,
-
-              isTotal: true,
-            ),
-
-          ] else ...[
-
-            _itemCobro(
-
-              'Debes pagar',
-
-              tarifa,
-
-              isTotal: true,
-            ),
+            _feedbackDinamico(),
           ],
         ],
       ),
     );
   }
 
-  Widget _itemCobro(
+  String _mensajeCalificacion(double rating) {
+    if (rating == 0) {
+      return 'Selecciona las estrellas';
+    }
 
-      String titulo,
+    if (rating == 5) {
+      return '¡Excelente servicio!';
+    }
 
-      double valor, {
+    if (rating >= 4) {
+      return '¡Muy buen servicio!';
+    }
 
-        Color color = Colors.black,
+    if (rating >= 3) {
+      return 'Podemos mejorar';
+    }
 
-        bool isTotal = false,
-      }) {
+    if (rating >= 2) {
+      return 'Lamentamos tu experiencia';
+    }
 
-    final formatter = NumberFormat(
-      '#,###',
-      'es_CO',
+    return 'Queremos mejorar tu experiencia';
+  }
+
+  Widget _ratingBar() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final itemSize =
+        ((constraints.maxWidth - 40) / 5)
+            .clamp(24.0, 42.0)
+            .toDouble();
+
+        return RatingBar.builder(
+          initialRating:
+          (_controller.calification ?? 0)
+              .toDouble(),
+
+          itemCount: 5,
+          itemSize: itemSize,
+          direction: Axis.horizontal,
+          allowHalfRating: true,
+          ignoreGestures: isLoading,
+
+          itemPadding: const EdgeInsets.symmetric(
+            horizontal: 4,
+          ),
+
+          unratedColor: const Color(0xFFDADDE1),
+
+          itemBuilder: (context, _) => const Icon(
+            Icons.star_rounded,
+            color: _amarillo,
+          ),
+
+          onRatingUpdate: (rating) {
+            setState(() {
+              _controller.calification = rating;
+
+              if (rating >= 4) {
+                _controller.aspectosNegativos.clear();
+              } else {
+                _controller.aspectosPositivos.clear();
+              }
+            });
+          },
+        );
+      },
     );
+  }
 
-    return Row(
+  Widget _feedbackDinamico() {
+    final esPositiva =
+        (_controller.calification ?? 0) >= 4;
 
-      mainAxisAlignment:
-      MainAxisAlignment.spaceBetween,
+    final opciones = esPositiva
+        ? _controller.opcionesPositivas
+        : _controller.opcionesNegativas;
 
+    final seleccionadas = esPositiva
+        ? _controller.aspectosPositivos
+        : _controller.aspectosNegativos;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-
         Text(
-
-          titulo,
-
-          style: TextStyle(
-
-            fontSize:
-            isTotal ? 16 : 14,
-
-            fontWeight:
-            isTotal
-                ? FontWeight.w900
-                : FontWeight.w600,
-
-            color: Colors.black87,
+          esPositiva
+              ? '¿Qué fue lo que más te gustó?'
+              : '¿Qué ocurrió durante el servicio?',
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: negro,
           ),
         ),
 
-        Text(
+        const SizedBox(height: 14),
 
-          valor <= 0 && isTotal
-              ? 'GRATIS'
-              : '\$ ${formatter.format(valor)}',
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: opciones.map((opcion) {
+            final seleccionado =
+            seleccionadas.contains(opcion);
 
-          style: TextStyle(
+            return FilterChip(
+              label: Text(opcion),
+              selected: seleccionado,
+              showCheckmark: true,
+              checkmarkColor: negro,
+              backgroundColor: _fondo,
+              selectedColor: const Color(0xFFFFF1B9),
 
-            fontSize:
-            isTotal ? 24 : 16,
+              labelStyle: TextStyle(
+                fontSize: 12,
+                fontWeight: seleccionado
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+                color: negro,
+              ),
 
-            fontWeight: FontWeight.w900,
+              side: BorderSide(
+                color: seleccionado
+                    ? _amarillo
+                    : const Color(0xFFE4E6E9),
+              ),
 
-            color: color,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+
+              onSelected: isLoading
+                  ? null
+                  : (selected) {
+                setState(() {
+                  if (selected) {
+                    seleccionadas.add(opcion);
+                  } else {
+                    seleccionadas.remove(opcion);
+                  }
+                });
+              },
+            );
+          }).toList(),
+        ),
+
+        const SizedBox(height: 18),
+
+        TextField(
+          controller: _controller.comentarioController,
+          enabled: !isLoading,
+          maxLines: 3,
+          textCapitalization: TextCapitalization.sentences,
+
+          style: const TextStyle(
+            fontSize: 14,
+            color: negro,
+          ),
+
+          decoration: InputDecoration(
+            hintText: esPositiva
+                ? '¿Qué fue lo mejor del servicio?'
+                : '¿En qué debe mejorar el conductor?',
+
+            hintStyle: const TextStyle(
+              fontSize: 13,
+              color: Colors.black45,
+            ),
+
+            filled: true,
+            fillColor: _fondo,
+
+            contentPadding: const EdgeInsets.all(14),
+
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
           ),
         ),
       ],
@@ -727,57 +687,85 @@ class _TravelCalificationPageState extends State<TravelCalificationPage> {
   }
 
   Widget _botones() {
+    final puedeCalificar =
+        !isLoading &&
+            _controller.travelHistory != null &&
+            (_controller.calification ?? 0) > 0;
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 50),
-      alignment: Alignment.center,
       width: double.infinity,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          Flexible(
-            flex: 2, // Proporción del primer botón
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primary.withOpacity(0.7),
-                shadowColor: gris,
-                elevation: 6,
-              ),
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(
+        16, 12, 16, 16,
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: puedeCalificar
+              ? _enviarCalificacion
+              : null,
 
-              onPressed: isLoading
-                  ? null
-                  : () async {
-                await connectionService.checkConnectionAndShowCard(context, () async {
-                  if (!mounted) return;
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _amarillo,
+            foregroundColor: negro,
+            disabledBackgroundColor:
+            const Color(0xFFE4E6E9),
+            disabledForegroundColor: Colors.black38,
+            elevation: 0,
+            minimumSize: const Size(0, 54),
 
-                  setState(() => isLoading = true);
-
-                  try {
-                    await _controller.calificate();
-                  } finally {
-                    if (mounted) setState(() => isLoading = false);
-                  }
-                });
-              },
-              child: isLoading
-                  ? const CircularProgressIndicator(
-                color: blanco, // Color del indicador
-              )
-                  : Text(
-                'CALIFICAR CONDUCTOR',
-                style: TextStyle(color: Colors.black, fontSize: 18.r, fontWeight: FontWeight.w900),
-              ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
           ),
-        ],
+
+          child: isLoading
+              ? const SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: negro,
+            ),
+          )
+              : const Text(
+            'Enviar calificación',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  void refresh(){
-    if(mounted){
-      setState(() {
-        formateartarifa();
-      });
+  Future<void> _enviarCalificacion() async {
+    if (isLoading) return;
+
+    FocusScope.of(context).unfocus();
+
+    setState(() => isLoading = true);
+
+    try {
+      await connectionService.checkConnectionAndShowCard(
+        context,
+            () async {
+          if (!mounted) return;
+
+          await _controller.calificate();
+        },
+      );
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+    }
+  }
+
+  void refresh() {
+    if (mounted) {
+      setState(() {});
     }
   }
 }

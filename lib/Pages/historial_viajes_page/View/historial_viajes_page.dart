@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 
 import '../../../src/colors/colors.dart';
@@ -34,20 +33,7 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
   String get _selectedYearMonth =>
       '$_selectedYear-${_selectedMonth.toString().padLeft(2, '0')}';
 
-  //FILTRO POR DESTINO
-  String _searchQuery = '';
-
-  List<TravelHistoryIndex> get _filteredItems {
-    final q = _searchQuery.trim().toLowerCase();
-    if (q.isEmpty) return _items;
-    return _items.where((x) => x.to.toLowerCase().contains(q)).toList();
-  }
-
   bool _isWeek = false; // ✅ false = mes, true = semana
-
-
-
-
 
   @override
   void initState() {
@@ -75,112 +61,248 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
 
   @override
   Widget build(BuildContext context) {
-    ScreenUtil.init(context, designSize: const Size(375, 812));
-    final filtered = _filteredItems;
-    final isFilterActive = _searchQuery.trim().isNotEmpty;
-
     return Scaffold(
-      backgroundColor: blancoCards,
       key: _controller.key,
-      appBar: AppBar(
-        backgroundColor: primary.withOpacity(0.7),
-        iconTheme: const IconThemeData(color: negro, size: 30),
-        title: const Text(
-          "Historial de viajes",
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.filter_list_alt, color: negro),
-            onPressed: _openFiltersSheet,
-            tooltip: 'Filtros',
-          ),
-          IconButton(
-            icon: const Icon(Icons.insights, color: negro),
-            onPressed: _openSummarySheet,
-            tooltip: 'Resumen',
-          ),
-          const Image(
-            height: 40.0,
-            width: 100.0,
-            image: AssetImage('assets/metax_logo.png'),
-          ),
-        ],
+      backgroundColor: const Color(0xFFF4F5F7),
 
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 70,
+        automaticallyImplyLeading: false,
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            Material(
+              color: const Color(0xFFF4F5F7),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => Navigator.pop(context),
+                child: const SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    color: negro,
+                    size: 23,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Mis viajes',
+                style: TextStyle(
+                  color: negro,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: secundary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Image.asset(
+                'assets/logo_metax_combinado.png',
+                height: 22,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ],
+        ),
       ),
 
       body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator(color: gris))
-            : _error != null
-            ? Center(child: Text('Error: $_error'))
-            : Column(
+        top: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 20, 18, 0),
+              child: Text(
+                'Historial de viajes',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.6,
+                  color: negro,
+                ),
+              ),
+            ),
+
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 5, 18, 14),
+              child: Text(
+                'Consulta tus recorridos anteriores.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.black54,
+                ),
+              ),
+            ),
+
             _periodHeader(),
+
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _botonHistorial(
+                      icono: Icons.tune_rounded,
+                      titulo: 'Filtros',
+                      onTap: _openFiltersSheet,
+                      destacado: true,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _botonHistorial(
+                      icono: Icons.insights_rounded,
+                      titulo: 'Resumen',
+                      onTap: _loading ? null : _openSummarySheet,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
             Expanded(
-              child: filtered.isEmpty
-                  ? Center(
-                child: Text(
-                  isFilterActive
-                      ? 'No hay resultados para tu búsqueda'
-                      : (_isWeek
-                      ? 'No hay viajes en esta semana'
-                      : 'No hay viajes en este mes')
-                )
-        
+              child: _loading
+                  ? const Center(
+                child: CircularProgressIndicator(
+                  color: gris,
+                ),
+              )
+                  : _error != null
+                  ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'No pudimos cargar tus viajes.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               )
                   : RefreshIndicator(
                 onRefresh: _loadFirstPage,
                 child: ListView.builder(
                   controller: _scroll,
-                  padding: const EdgeInsets.only(top: 10),
-                  itemCount: filtered.length + 1,
+                  physics:
+                  const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    18, 8, 18, 20,
+                  ),
+                  itemCount: _items.isEmpty
+                      ? 1
+                      : _items.length + 1,
                   itemBuilder: (_, index) {
-                    // ✅ fila final (loader / fin)
-                    if (index == filtered.length) {
-                      // Si hay búsqueda activa, no mostramos loader
-                      if (isFilterActive) {
-                        return const SizedBox.shrink();
-                      }
-        
-                      if (!_hasMore) {
-                        return const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Center(
-                            child: Text('No hay más resultados'),
-                          ),
-                        );
-                      }
-        
+                    if (_items.isEmpty) {
                       return Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Center(
-                          child: _loadingMore
-                              ? const CircularProgressIndicator(
-                            color: gris,
-                          )
-                              : const SizedBox.shrink(),
+                        padding:
+                        const EdgeInsets.all(30),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration:
+                              const BoxDecoration(
+                                color: Color(0xFFFFF6D5),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.history_rounded,
+                                size: 38,
+                                color: negro,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            const Text(
+                              'Aún no hay viajes',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight:
+                                FontWeight.w800,
+                                color: negro,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              _isWeek
+                                  ? 'No tienes viajes registrados esta semana.'
+                                  : 'No tienes viajes registrados en este mes.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     }
-        
-                    final item = filtered[index];
-        
+
+                    if (index == _items.length) {
+                      if (!_hasMore) {
+                        return const Padding(
+                          padding: EdgeInsets.all(18),
+                          child: Center(
+                            child: Text(
+                              'Has llegado al final',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.black38,
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+
+                      return _loadingMore
+                          ? const Padding(
+                        padding:
+                        EdgeInsets.all(16),
+                        child: Center(
+                          child:
+                          CircularProgressIndicator(
+                            color: gris,
+                          ),
+                        ),
+                      )
+                          : const SizedBox.shrink();
+                    }
+
+                    final item = _items[index];
+
                     final fechaFormateada =
-                    DateFormat('dd/MM/yyyy hh:mm a')
-                        .format(item.finalViaje.toDate());
-        
+                    DateFormat(
+                      'dd MMM yyyy · hh:mm a',
+                      'es_CO',
+                    ).format(
+                      item.finalViaje.toDate(),
+                    );
+
                     return _historyCard(
                       destino: item.to,
                       fechaViaje: fechaFormateada,
-                      tarifa: item.tarifa,
-                      travelId: item.travelHistoryId,   // ✅ el real
+                      travelId: item.travelHistoryId,
                       numeroViaje: item.numeroViaje,
-                      tarifaInicial: item.tarifaInicial,
-
-                      tarifaDescuento: item.tarifaDescuento,
-
-                      totalClientePaga: item.totalClientePaga,// ✅ número
+                      tarifaDescuento:
+                      item.tarifaDescuento,
+                      totalClientePaga:
+                      item.totalClientePaga,
                     );
                   },
                 ),
@@ -191,51 +313,142 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
       ),
     );
   }
-  //CA ES PARA LOS DISTINTOS FILTRADOS
+
+  Widget _botonHistorial({
+    required IconData icono,
+    required String titulo,
+    required VoidCallback? onTap,
+    bool destacado = false,
+  }) {
+    return Material(
+      color: destacado
+          ? const Color(0xFFFFF6D5)
+          : Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 14,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icono,
+                size: 20,
+                color: negro,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  titulo,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: negro,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
 
   Widget _periodHeader() {
     final now = DateTime.now();
 
-    // Semana: lunes a domingo
-    final startWeek = DateTime(now.year, now.month, now.day)
-        .subtract(Duration(days: now.weekday - 1));
-    final endWeekInclusive = startWeek.add(const Duration(days: 6));
+    final startWeek = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(
+      Duration(days: now.weekday - 1),
+    );
+
+    final endWeek =
+    startWeek.add(const Duration(days: 6));
 
     final monthName = DateFormat('MMMM', 'es_CO')
-        .format(DateTime(_selectedYear, _selectedMonth, 1));
+        .format(DateTime(_selectedYear, _selectedMonth));
+
     final monthTitle =
-        '${monthName[0].toUpperCase()}${monthName.substring(1)} $_selectedYear';
+        '${monthName[0].toUpperCase()}'
+        '${monthName.substring(1)} $_selectedYear';
 
-    final d1 = DateFormat("d 'de' MMMM 'de' y", 'es_CO').format(startWeek);
-    final d2 = DateFormat("d 'de' MMMM 'de' y", 'es_CO').format(endWeekInclusive);
+    final dateFormat = DateFormat('d MMM yyyy', 'es_CO');
 
-    final weekTitle = 'Esta semana: \nDel $d1 al $d2';
+    final weekTitle =
+        '${dateFormat.format(startWeek)} - '
+        '${dateFormat.format(endWeek)}';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (_isWeek) ...[
-            const Icon(
-              Icons.calendar_today_outlined,
-              size: 18,
-              color: negro,
-            ),
-            const SizedBox(width: 6),
-          ],
-          Expanded(
-            child: Text(
-              _isWeek ? weekTitle : monthTitle,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w400,
-                color: negro,
-              ),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: _openFiltersSheet,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF6D5),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.calendar_month_outlined,
+                    color: negro,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                    CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _isWeek
+                            ? 'ESTA SEMANA'
+                            : 'PERÍODO SELECCIONADO',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.6,
+                          color: Colors.black45,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        _isWeek ? weekTitle : monthTitle,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: negro,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: negro,
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -293,7 +506,6 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
                               setModalState(() {});
                               setState(() {
                                 _isWeek = v;
-                                _searchQuery = '';
                               });
 
                               await _loadFirstPage();
@@ -319,7 +531,6 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
                                   _isWeek = false;
                                   _selectedYear = now.year;
                                   _selectedMonth = now.month;
-                                  _searchQuery = '';
                                 });
 
                                 Navigator.pop(context);
@@ -332,7 +543,7 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
                           Expanded(
                             child: ElevatedButton(
                               onPressed: () => Navigator.pop(context),
-                              child: const Text('Aplicar'),
+                              child: const Text('Listo'),
                             ),
                           ),
                         ],
@@ -481,7 +692,6 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
                               setState(() {
                                 _selectedYear = y;
                                 _selectedMonth = mo;
-                                _searchQuery = '';
                               });
 
                               Navigator.pop(context);
@@ -539,9 +749,6 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
                 _monthSummary(),
 
                 const SizedBox(height: 8),
-
-                // resumen extra
-                _summaryExtra(),
               ],
             ),
           ),
@@ -549,62 +756,6 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
       },
     );
   }
-
-  Widget _summaryExtra() {
-    if (_items.isEmpty) return const SizedBox.shrink();
-
-    final maxTarifa = _items.map((e) => e.tarifa).reduce((a, b) => a > b ? a : b);
-    final minTarifa = _items.map((e) => e.tarifa).reduce((a, b) => a < b ? a : b);
-
-    final formatter = NumberFormat.currency(
-      locale: 'es_CO',
-      symbol: '\$ ',
-      decimalDigits: 0,
-      name: '',
-      customPattern: '\u00A4#,##0',
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: grisMedio, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          RichText(
-            text: TextSpan(
-              style: const TextStyle(color: Colors.black87, fontSize: 13),
-              children: [
-                const TextSpan(text: 'Tu viaje más económico: '),
-                TextSpan(
-                  text: formatter.format(minTarifa),
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          RichText(
-            text: TextSpan(
-              style: const TextStyle(color: Colors.black87, fontSize: 13),
-              children: [
-                const TextSpan(text: 'Tu viaje más alto: '),
-                TextSpan(
-                  text: formatter.format(maxTarifa),
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
 
   Widget _sheetHandle() {
     return Center(
@@ -624,7 +775,9 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
     if (_items.isEmpty) return const SizedBox.shrink();
 
     final totalViajes = _items.length;
-    final total = _items.fold<double>(0.0, (sum, x) => sum + x.tarifa);
+    final total = _items.fold<double>(
+      0.0, (sum, x) => sum + x.totalClientePaga,
+    );
 
     final formatter = NumberFormat.currency(
       locale: 'es_CO',
@@ -715,7 +868,6 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
             setModalState(() {});
             setState(() {
               _selectedMonth = v;
-              _searchQuery = '';
             });
 
             // ✅ recarga de una vez (sin Aplicar)
@@ -746,7 +898,6 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
             setModalState(() {});
             setState(() {
               _selectedYear = v;
-              _searchQuery = '';
             });
 
             await _loadFirstPage();
@@ -821,237 +972,198 @@ class _HistorialViajesPageState extends State<HistorialViajesPage> {
 
   // ✅ card con borrar (ocultar)
   Widget _historyCard({
-
     required String destino,
-
     required String fechaViaje,
-
-    required double tarifa,
-
-    required double tarifaInicial,
-
     required double tarifaDescuento,
-
     required double totalClientePaga,
-
     required String travelId,
-
     required String numeroViaje,
   }) {
     final formatter = NumberFormat.currency(
       locale: 'es_CO',
-      symbol: '\$ ',
+      symbol: '\$',
       decimalDigits: 0,
-      name: '',
-      customPattern: '\u00A4#,##0',
+      customPattern: '¤#,##0',
     );
-    final tienePromo =
-        tarifaDescuento > 0;
 
-    final esGratis =
-        totalClientePaga <= 0;
+    final tienePromo = tarifaDescuento > 0;
+    final esGratis = totalClientePaga <= 0;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
+    final colorTarifa = tienePromo || esGratis
+        ? const Color(0xFF20753B)
+        : negro;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: gris, width: 0.5),
-        boxShadow: const [
-          BoxShadow(
-            blurRadius: 6,
-            offset: Offset(0, 2),
-            color: Color(0x14000000),
-          ),
-        ],
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => _controller.goToDetailHistory(travelId),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Stack(
-            children: [
-              Positioned(
-                top: -10,
-                right: -15,
-                child: IconButton(
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  icon: const Icon(
-                    Icons.delete_sweep_rounded,
-                    color: Colors.black,
-                    size: 22,
-                  ),
-                  onPressed: () => _confirmarEliminar(travelId),
-                ),
-              ),
-
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ✅ Número de viaje
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Número viaje: ',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w400,
-                          fontSize: 8,
-                          height: 1.1,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          numeroViaje,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700, // ✅ negrilla
-                            fontSize: 9,
-                            height: 1.1,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-
-                  Row(
-                    children: [
-                      Image.asset(
-                        'assets/marker_destino.png',
-                        height: 10,
-                        width: 10,
-                      ),
-                      const SizedBox(width: 4),
-                      const Text(
-                        'Destino',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () =>
+              _controller.goToDetailHistory(travelId),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              14, 8, 14, 14,
+            ),
+            child: Column(
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'VIAJE N.º $numeroViaje',
+                        style: const TextStyle(
                           fontSize: 10,
-                          color: Colors.black,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.4,
+                          color: Colors.black45,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-
-                  Text(
-                    destino,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      height: 1.1,
-                      color: Colors.black,
                     ),
-                  ),
+                    IconButton(
+                      tooltip: 'Eliminar del historial',
+                      onPressed: () =>
+                          _confirmarEliminar(travelId),
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        size: 21,
+                        color: Colors.black38,
+                      ),
+                    ),
+                  ],
+                ),
 
-                  const SizedBox(height: 8),
-                  if (tienePromo)
-
+                Row(
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  children: [
                     Container(
-
-                      margin: const EdgeInsets.only(
-                        top: 6,
-                        bottom: 4,
-                      ),
-
-                      padding: const EdgeInsets.symmetric(
-
-                        horizontal: 10,
-
-                        vertical: 5,
-                      ),
-
+                      width: 42,
+                      height: 42,
                       decoration: BoxDecoration(
-
-                        color:
-                        Colors.green.withOpacity(
-                          0.12,
-                        ),
-
+                        color: const Color(0xFFFFF6D5),
                         borderRadius:
-                        BorderRadius.circular(20),
-
-                        border: Border.all(
-
-                          color:
-                          Colors.green.withOpacity(
-                            0.2,
-                          ),
-                        ),
+                        BorderRadius.circular(12),
                       ),
-
-                      child: Row(
-
-                        mainAxisSize:
-                        MainAxisSize.min,
-
+                      child: const Icon(
+                        Icons.location_on_rounded,
+                        color: Color(0xFFD6A800),
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment:
+                        CrossAxisAlignment.start,
                         children: [
-
-                          const Icon(
-
-                            Icons.card_giftcard,
-
-                            color: Colors.green,
-
-                            size: 15,
-                          ),
-
-                          const SizedBox(width: 5),
-
                           Text(
-
-                            esGratis
-
-                                ? 'Viaje gratis'
-
-                                : 'Viaje con promoción',
-
+                            destino,
                             style: const TextStyle(
-
-                              color: Colors.green,
-
-                              fontSize: 10,
-
-                              fontWeight:
-                              FontWeight.w800,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: negro,
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            fechaViaje,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.black54,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  const Divider(height: 1, color: gris),
-                  const SizedBox(height: 6),
-
-                  Text(
-                    'Fecha: $fechaViaje',
-                    style: const TextStyle(
-                      color: gris,
-                      fontWeight: FontWeight.w400,
-                      fontSize: 9,
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Colors.black38,
+                      size: 23,
                     ),
-                  ),
-                  // const SizedBox(height: 4),
-                  //
-                  // Text(
-                  //   formatter.format(tarifa),
-                  //   style: const TextStyle(
-                  //     color: negro,
-                  //     fontSize: 10,
-                  //     fontWeight: FontWeight.w900,
-                  //   ),
-                  // ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+                const Divider(
+                  height: 1,
+                  color: Color(0xFFEEEEEE),
+                ),
+                const SizedBox(height: 12),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                        children: [
+                          if (tienePromo)
+                            const Row(
+                              children: [
+                                Icon(
+                                  Icons.card_giftcard_rounded,
+                                  size: 14,
+                                  color: Color(0xFF20753B),
+                                ),
+                                SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    'Viaje con promoción',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight:
+                                      FontWeight.w600,
+                                      color:
+                                      Color(0xFF20753B),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
+                            const Text(
+                              'Total pagado',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.black54,
+                              ),
+                            ),
+
+                          const SizedBox(height: 4),
+
+                          Text(
+                            esGratis
+                                ? 'Gratis'
+                                : formatter.format(
+                              totalClientePaga,
+                            ),
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
+                              color: colorTarifa,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Text(
+                      'Ver detalle',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

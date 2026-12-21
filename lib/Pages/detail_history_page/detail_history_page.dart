@@ -1,10 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../../helpers/header_text.dart';
+
 import '../../src/colors/colors.dart';
 import 'detail_history_Controller/detail_history_controller.dart';
 
@@ -12,589 +11,410 @@ class DetailHistoryPage extends StatefulWidget {
   const DetailHistoryPage({super.key});
 
   @override
-  State<DetailHistoryPage> createState() => _DetailHistoryPageState();
+  State<DetailHistoryPage> createState() =>
+      _DetailHistoryPageState();
 }
 
 class _DetailHistoryPageState extends State<DetailHistoryPage> {
-  final DetailHistoryController _controller = DetailHistoryController();
+  final DetailHistoryController _controller =
+  DetailHistoryController();
+
+  final _money = NumberFormat.currency(
+    locale: 'es_CO',
+    symbol: '\$',
+    decimalDigits: 0,
+    customPattern: '¤#,##0',
+  );
 
   @override
   void initState() {
     super.initState();
+
     SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _controller.init(context, refresh);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    ScreenUtil.init(context, designSize: const Size(375, 812));
+    final viaje = _controller.travelHistory;
+
     return Scaffold(
-      backgroundColor: blancoCards,
+      backgroundColor: const Color(0xFFF4F5F7),
+
       appBar: AppBar(
-        backgroundColor: primary,
-        iconTheme: const IconThemeData(color: negro, size: 30),
-        title: const Text("Detalle del viaje", style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 14
-        ),),
-        actions: const <Widget>[
-          Image(
-              height: 40.0,
-              width: 100.0,
-              image: AssetImage('assets/metax_logo.png'))
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(15),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 70,
+        automaticallyImplyLeading: false,
+        titleSpacing: 16,
+
+        title: Row(
           children: [
-            // ✅ Número de viaje
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min, // 🔑 clave
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  const Text(
-                    'Número viaje: ',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w400,
-                      fontSize: 10,
-                      height: 1.1,
-                      color: Colors.grey,
-                    ),
+            Material(
+              color: const Color(0xFFF4F5F7),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => Navigator.pop(context),
+                child: const SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    color: negro,
+                    size: 23,
                   ),
-                  Text(
-                    _controller.travelHistory?.numeroViaje ?? "",
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 11,
-                      height: 1.1,
-                      color: Colors.black,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-            const SizedBox(height: 5),
-            _buildDivider(),
-            const SizedBox(height: 15),
-            _buildDriverInfo(),
-            const SizedBox(height: 15),
-            _buildDivider(),
-            _buildOrigin(),
-            _buildDivider(),
-            _buildDestination(),
-            _buildDivider(),
-            _inicioViaje(),
-            _buildDivider(),
-            _finalViaje(),
-            _buildDivider(),
-            _tarifa(),
-            _buildDivider(),
-            _calificacion(),
-            _buildDivider(),
+
+            const SizedBox(width: 12),
+
+            const Expanded(
+              child: Text(
+                'Detalle del viaje',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                  color: negro,
+                ),
+              ),
+            ),
+
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: secundary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Image.asset(
+                'assets/logo_metax_combinado.png',
+                height: 20,
+                fit: BoxFit.contain,
+              ),
+            ),
           ],
         ),
       ),
-    );
-  }
 
-  Widget _buildDriverInfo() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildProfilePhoto(),
-        const SizedBox(width: 18),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Conductor', style: TextStyle(fontSize: 12)),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildName(),
-                _buildSurname(),
-              ],
-            ),
-
-            const SizedBox(height: 10),
-            _buildTipovehiculo(),
-          ],
+      body: SafeArea(
+        top: false,
+        child: viaje == null
+            ? const Center(
+          child: CircularProgressIndicator(
+            color: gris,
+          ),
         )
-      ],
-    );
-  }
-
-  Widget _buildProfilePhoto() {
-    if (_controller.driver == null) {
-      return const SizedBox(
-        width: 80,
-        height: 80,
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    return CircleAvatar(
-      backgroundColor: blanco,
-      backgroundImage: _controller.driver!.image != null
-          ? CachedNetworkImageProvider(_controller.driver!.image)
-          : null,
-      radius: 40,
-    );
-  }
-
-
-  Widget _buildName() {
-    return Container(
-      alignment: Alignment.topLeft,
-      child: headerText(
-        text: _controller.driver?.the01Nombres ?? "",
-        color: negro,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-  }
-
-  Widget _buildSurname() {
-    return Container(
-      alignment: Alignment.topLeft,
-      child: headerText(
-        text: _controller.driver?.the02Apellidos ?? "",
-        color: negro,
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-  }
-
-  Widget _buildTipovehiculo() {
-    return Container(
-      alignment: Alignment.centerLeft,
-      child: Row(
-        children: [
-          Text(
-            'Placa',
-            style: TextStyle(
-              color: Colors.grey.shade700,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
+            : SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            16, 20, 16, 24,
           ),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade400, // gris claro
-              borderRadius: BorderRadius.circular(6), // bordes redondeados
-            ),
-            child: Text(
-              _controller.travelHistory?.placa?? '',
-              style: const TextStyle(
-                color: negro,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-
-  Widget _buildDivider() {
-    return const Divider(height: 1, color: grisMedio);
-  }
-
-  Widget _buildOrigin() {
-    return _buildLocationInfo(
-      title: 'Origen:',
-      content: _controller.travelHistory?.from ?? '',
-    );
-  }
-
-  Widget _buildDestination() {
-    return _buildLocationInfo(
-      title: 'Destino:',
-      content: _controller.travelHistory?.to ?? '',
-    );
-  }
-
-  Widget _buildLocationInfo({required String title, required String content}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color:negro,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          Text(
-            content,
-            style: const TextStyle(
-              color: negroLetras,
-              fontSize: 11,
-              fontWeight: FontWeight.w400,
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _inicioViaje() {
-    // Obtiene el Timestamp de inicioViaje
-    final Timestamp? inicioViajeTimestamp = _controller.travelHistory?.inicioViaje;
-
-    // Convierte el Timestamp a DateTime
-    final DateTime? inicioViajeDateTime = inicioViajeTimestamp?.toDate();
-
-    // Formatea el DateTime a un string legible
-    final String formattedInicioViaje = inicioViajeDateTime != null
-        ? DateFormat('dd/MM/yyyy hh:mm a').format(inicioViajeDateTime)
-        : 'Sin información';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildTimeInfoInicio(
-          title: 'Inicio del Viaje',
-          content: formattedInicioViaje, // Usa el valor formateado
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTimeInfoInicio({required String title, required String content}) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 15.r, vertical: 5.r),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: negro,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          Text(
-            content,
-            style: const TextStyle(
-              color: negroLetras,
-              fontSize: 11,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTimeInfoFinal({required String title, required String content}) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 15.r, vertical: 5.r),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: negro,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          Text(
-            content,
-            style: const TextStyle(
-              color: negroLetras,
-              fontSize: 11,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _finalViaje() {
-    // Obtiene el Timestamp de finalViaje
-    final Timestamp? finalViajeTimestamp = _controller.travelHistory?.finalViaje;
-
-    // Convierte el Timestamp a DateTime
-    final DateTime? finalViajeDateTime = finalViajeTimestamp?.toDate();
-
-    // Formatea el DateTime a un string legible
-    final String formattedFinalViaje = finalViajeDateTime != null
-        ? DateFormat('dd/MM/yyyy hh:mm a').format(finalViajeDateTime)
-        : 'Sin información';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildTimeInfoFinal(
-          title: 'Finalización del Viaje',
-          content: formattedFinalViaje, // Usa el valor formateado
-        ),
-      ],
-    );
-  }
-
-
-
-  Widget _tarifa() {
-
-    final formatter = NumberFormat.currency(
-
-      locale: 'es_CO',
-
-      symbol: '',
-
-      decimalDigits: 0,
-
-      name: '',
-
-      customPattern: '#,##0',
-    );
-
-    final tarifa =
-        _controller.travelHistory?.tarifa ?? 0;
-
-    final tarifaInicial =
-        _controller.travelHistory?.tarifaInicial
-            ?? tarifa;
-
-    final descuento =
-        _controller.travelHistory?.tarifaDescuento
-            ?? 0;
-
-    final totalClientePaga =
-        _controller.travelHistory?.totalClientePaga
-            ?? tarifa;
-
-    final tienePromo =
-        descuento > 0;
-
-    final esGratis =
-        totalClientePaga <= 0;
-
-    return Column(
-
-      crossAxisAlignment:
-      CrossAxisAlignment.start,
-
-      children: [
-
-        Container(
-
-          padding: const EdgeInsets.symmetric(
-
-            horizontal: 15,
-
-            vertical: 10,
-          ),
-
           child: Column(
-
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
-
             children: [
+              _encabezadoViaje(),
+              const SizedBox(height: 20),
+
+              _conductor(),
+              const SizedBox(height: 12),
+
+              _recorrido(),
+              const SizedBox(height: 12),
+
+              _tarifa(),
+              const SizedBox(height: 12),
+
+              _calificacion(),
+              const SizedBox(height: 26),
 
               const Text(
-
-                'Valor del viaje',
-
+                'Gracias por viajar con Meta X.',
+                textAlign: TextAlign.center,
                 style: TextStyle(
-
-                  color: negro,
-
                   fontSize: 12,
-
-                  fontWeight:
-                  FontWeight.bold,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.black38,
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-              const SizedBox(height: 4),
+  Widget _tarjeta({required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: child,
+    );
+  }
 
-              Text(
+  Widget _titulo(String texto) {
+    return Text(
+      texto,
+      style: const TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w800,
+        color: negro,
+        letterSpacing: -0.3,
+      ),
+    );
+  }
 
-                '\$ ${formatter.format(tarifa)}',
+  Widget _encabezadoViaje() {
+    return Column(
+      children: [
+        Container(
+          width: 58,
+          height: 58,
+          decoration: const BoxDecoration(
+            color: Color(0xFFE5F4E9),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.check_rounded,
+            size: 34,
+            color: Color(0xFF20753B),
+          ),
+        ),
 
-                style: const TextStyle(
+        const SizedBox(height: 12),
 
-                  color: negroLetras,
+        const Text(
+          'Viaje finalizado',
+          style: TextStyle(
+            fontSize: 25,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.6,
+            color: negro,
+          ),
+        ),
 
-                  fontSize: 13,
+        const SizedBox(height: 5),
 
-                  fontWeight:
-                  FontWeight.w800,
+        Text(
+          'Viaje N.º '
+              '${_controller.travelHistory?.numeroViaje ?? ''}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Colors.black54,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _conductor() {
+    final driver = _controller.driver;
+
+    final nombre =
+    '${driver?.the01Nombres ?? ''} '
+        '${driver?.the02Apellidos ?? ''}'.trim();
+
+    final foto = driver?.image ?? '';
+
+    final placaOriginal =
+        _controller.travelHistory?.placa ?? '';
+
+    final placa = placaOriginal.length == 6
+        ? '${placaOriginal.substring(0, 3)}-'
+        '${placaOriginal.substring(3)}'
+        : placaOriginal;
+
+    return _tarjeta(
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 34,
+            backgroundColor: const Color(0xFFF4F5F7),
+            backgroundImage: foto.isNotEmpty
+                ? CachedNetworkImageProvider(foto)
+                : null,
+            child: foto.isEmpty
+                ? const Icon(
+              Icons.person_outline_rounded,
+              color: Colors.black38,
+              size: 34,
+            )
+                : null,
+          ),
+
+          const SizedBox(width: 14),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Tu conductor',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.black54,
+                  ),
                 ),
-              ),
 
-              if (tienePromo) ...[
+                const SizedBox(height: 4),
 
-                const SizedBox(height: 14),
+                Text(
+                  nombre.isEmpty
+                      ? 'Conductor'
+                      : nombre,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: negro,
+                    height: 1.2,
+                  ),
+                ),
 
-                Container(
+                const SizedBox(height: 8),
 
-                  width: double.infinity,
-
-                  padding:
-                  const EdgeInsets.all(12),
-
-                  decoration: BoxDecoration(
-
-                    color:
-                    Colors.green.withOpacity(
-                      0.08,
+                if (placa.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
                     ),
-
-                    borderRadius:
-                    BorderRadius.circular(14),
-
-                    border: Border.all(
-
-                      color:
-                      Colors.green.withOpacity(
-                        0.15,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF1B9),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      placa,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                        color: Color(0xFF403716),
                       ),
                     ),
                   ),
-
-                    child: Column(
-
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-
-                      children: [
-
-                        Row(
-
-                          children: [
-
-                            const Icon(
-
-                              Icons.card_giftcard,
-
-                              color: Colors.green,
-
-                              size: 18,
-                            ),
-
-                            const SizedBox(width: 8),
-
-                            Expanded(
-
-                              child: Text(
-
-                                esGratis
-
-                                    ? '¡Tu viaje fue gratis!'
-
-                                    : 'MetaX cubrió parte de tu viaje',
-
-                                style: const TextStyle(
-
-                                  fontWeight:
-                                  FontWeight.w900,
-
-                                  color:
-                                  Colors.green,
-
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 12),
-
-                        Text(
-
-                          'Bono MetaX: '
-                              '\$ ${formatter.format(descuento)}',
-
-                          style: const TextStyle(
-
-                            fontSize: 11,
-
-                            color: negro,
-                          ),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        if (!esGratis)
-
-                          const Text(
-
-                            'Solo debías pagar',
-
-                            style: TextStyle(
-
-                              fontSize: 11,
-
-                              fontWeight:
-                              FontWeight.w700,
-
-                              color: Colors.green,
-                            ),
-                          ),
-
-                        const SizedBox(height: 4),
-
-                        Text(
-
-                          esGratis
-
-                              ? 'Total pagado: GRATIS 🎉'
-
-                              : '\$ ${formatter.format(totalClientePaga)}',
-
-                          style: const TextStyle(
-
-                            fontSize: 14,
-
-                            fontWeight:
-                            FontWeight.w900,
-
-                            color: negro,
-                          ),
-                        ),
-                      ],
-                    )
-                ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatearFecha(Timestamp? fecha) {
+    if (fecha == null) return 'Sin información';
+
+    return DateFormat(
+      'dd MMM yyyy · hh:mm a',
+      'es_CO',
+    ).format(fecha.toDate());
+  }
+
+  Widget _recorrido() {
+    final viaje = _controller.travelHistory;
+
+    return _tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _titulo('Tu recorrido'),
+
+          const SizedBox(height: 20),
+
+          _puntoRecorrido(
+            icono: Icons.radio_button_checked_rounded,
+            color: const Color(0xFF20753B),
+            titulo: 'ORIGEN',
+            direccion: viaje?.from ?? '',
+            fecha: _formatearFecha(viaje?.inicioViaje),
+          ),
+
+          const Divider(
+            height: 28,
+            color: Color(0xFFEEEEEE),
+          ),
+
+          _puntoRecorrido(
+            icono: Icons.location_on_rounded,
+            color: const Color(0xFFD6A800),
+            titulo: 'DESTINO',
+            direccion: viaje?.to ?? '',
+            fecha: _formatearFecha(viaje?.finalViaje),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _puntoRecorrido({
+    required IconData icono,
+    required Color color,
+    required String titulo,
+    required String direccion,
+    required String fecha,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(
+            icono,
+            color: color,
+            size: 24,
+          ),
+        ),
+
+        const SizedBox(width: 12),
+
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titulo,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                  color: Colors.black45,
+                ),
+              ),
+
+              const SizedBox(height: 5),
+
+              Text(
+                direccion.isEmpty
+                    ? 'Sin información'
+                    : direccion,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: negro,
+                  height: 1.4,
+                ),
+              ),
+
+              const SizedBox(height: 6),
+
+              Text(
+                fecha,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: Colors.black54,
+                ),
+              ),
             ],
           ),
         ),
@@ -602,42 +422,242 @@ class _DetailHistoryPageState extends State<DetailHistoryPage> {
     );
   }
 
+  Widget _tarifa() {
+    final viaje = _controller.travelHistory;
 
-  Widget _calificacion() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 15.r, vertical: 10.r),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Text(
-                    'Le diste una calificación de:',
-                    style: TextStyle(
-                      color: negro,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
+    final tarifa = viaje?.tarifa ?? 0;
+    final descuento = viaje?.tarifaDescuento ?? 0;
+    final totalClientePaga =
+        viaje?.totalClientePaga ?? tarifa;
+
+    final tienePromo = descuento > 0;
+    final esGratis =
+        tienePromo && totalClientePaga <= 0;
+
+    final tarifaInicial =
+        viaje?.tarifaInicial ?? tarifa;
+
+    final valorOriginal = tienePromo
+        ? tarifaInicial
+        : tarifa;
+
+    final colorTotal = tienePromo
+        ? const Color(0xFF20753B)
+        : negro;
+
+    return _tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _titulo('Resumen del pago'),
+
+          const SizedBox(height: 18),
+
+          if (tienePromo) ...[
+            _filaPago(
+              titulo: 'Valor del viaje',
+              valor: _money.format(valorOriginal),
+            ),
+
+            const SizedBox(height: 12),
+
+            _filaPago(
+              titulo: 'Bono Meta X',
+              valor: '- ${_money.format(descuento)}',
+              promocion: true,
+            ),
+
+            const SizedBox(height: 16),
+          ],
+
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: tienePromo
+                  ? const Color(0xFFF0F8F2)
+                  : const Color(0xFFF4F5F7),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TOTAL PAGADO',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                    color: colorTotal,
+                  ),
+                ),
+
+                const SizedBox(height: 6),
+
+                Text(
+                  esGratis
+                      ? 'Viaje gratis'
+                      : _money.format(totalClientePaga),
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.7,
+                    color: colorTotal,
+                  ),
+                ),
+
+                if (tienePromo) ...[
+                  const SizedBox(height: 10),
+
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.card_giftcard_rounded,
+                        size: 18,
+                        color: Color(0xFF20753B),
+                      ),
+
+                      const SizedBox(width: 8),
+
+                      Expanded(
+                        child: Text(
+                          esGratis
+                              ? '¡Meta X invitó tu viaje!'
+                              : 'Meta X cubrió parte de tu viaje.',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF20753B),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-              headerText(
-                text: _controller.travelHistory?.calificacionAlConductor.toString() ?? '',
-                color: negroLetras,
-                fontSize: 11,
-                fontWeight: FontWeight.w400,
-              ),
-            ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _filaPago({
+    required String titulo,
+    required String valor,
+    bool promocion = false,
+  }) {
+    final color = promocion
+        ? const Color(0xFF20753B)
+        : negro;
+
+    return Row(
+      children: [
+        if (promocion) ...[
+          Icon(
+            Icons.card_giftcard_rounded,
+            size: 17,
+            color: color,
+          ),
+          const SizedBox(width: 6),
+        ],
+
+        Expanded(
+          child: Text(
+            titulo,
+            style: TextStyle(
+              fontSize: 13,
+              color: promocion
+                  ? color
+                  : Colors.black54,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+
+        Text(
+          valor,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: color,
           ),
         ),
       ],
+    );
+  }
+
+  Widget _calificacion() {
+    final valor =
+        _controller.travelHistory?.calificacionAlConductor;
+
+    final calificacion =
+    double.tryParse(valor?.toString() ?? '');
+
+    final tieneCalificacion =
+        calificacion != null &&
+            calificacion > 0 &&
+            calificacion <= 5;
+
+    return _tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _titulo('Tu calificación'),
+
+          const SizedBox(height: 14),
+
+          if (tieneCalificacion)
+            Row(
+              children: [
+                ...List.generate(5, (index) {
+                  final diferencia =
+                      calificacion! - index;
+
+                  return Padding(
+                    padding: const EdgeInsets.only(
+                      right: 4,
+                    ),
+                    child: Icon(
+                      diferencia >= 1
+                          ? Icons.star_rounded
+                          : diferencia >= 0.5
+                          ? Icons.star_half_rounded
+                          : Icons.star_border_rounded,
+                      color: const Color(0xFFF5C518),
+                      size: 28,
+                    ),
+                  );
+                }),
+
+                const Spacer(),
+
+                Text(
+                  calificacion!.toStringAsFixed(1),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: negro,
+                  ),
+                ),
+              ],
+            )
+          else
+            const Text(
+              'Sin calificación registrada.',
+              style: TextStyle(
+                fontSize: 13,
+                color: Colors.black54,
+              ),
+            ),
+        ],
+      ),
     );
   }
 
   void refresh() {
-    setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
   }
 }

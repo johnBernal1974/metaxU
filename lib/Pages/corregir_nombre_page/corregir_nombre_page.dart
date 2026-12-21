@@ -67,7 +67,7 @@ class _CorregirNombrePageState extends State<CorregirNombrePage> {
     if (context.mounted) {
       Navigator.pushNamedAndRemoveUntil(
         context,
-        'verificacion_pendiente', // 🔥 NO al mapa
+        'splash',
             (route) => false,
       );
     }

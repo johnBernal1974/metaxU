@@ -311,17 +311,6 @@ class MyAuthProvider {
       /// ==============================
       final status = (client.status ?? '').trim().toLowerCase();
 
-      if (status == 'registrado' || status == 'procesando') {
-        _navigating = true;
-
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          'verificacion_pendiente',
-              (route) => false,
-        );
-        return;
-      }
-
       if (status == 'bloqueado') {
         _navigating = true;
 

@@ -9,9 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../providers/auth_provider.dart';
 import '../../../../providers/client_provider.dart';
 import '../../../../providers/storage_provider.dart';
-import 'package:apptaxis/models/client.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
-import '../../src/colors/colors.dart';
 
 class TakeFotoController {
 
@@ -112,7 +110,9 @@ class TakeFotoController {
       final Map<String, dynamic> data = {
         'foto_perfil_url': imageUrl,
         'foto_perfil_estado': nuevoEstado,
-        'status': 'activacion_parcial',
+        'status': nuevoEstado == 'corregida'
+            ? 'procesando'
+            : 'activacion_parcial',
       };
 
       await _clientProvider.update(data, uid);
@@ -120,12 +120,46 @@ class TakeFotoController {
       if (context.mounted) {
         closeSimpleProgressDialog(context);
 
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          'upload_cedula',
-              (route) => false,
-          arguments: {'tipo': 'ambas'},
-        );
+        final datos = doc.data();
+
+        final frontalUrl =
+        (datos?['cedula_frontal_url'] ?? '').toString().trim();
+
+        final reversoUrl =
+        (datos?['cedula_reverso_url'] ?? '').toString().trim();
+
+        final frontalEstado =
+        (datos?['cedula_frontal_estado'] ?? '').toString().trim().toLowerCase();
+
+        final reversoEstado =
+        (datos?['cedula_reverso_estado'] ?? '').toString().trim().toLowerCase();
+
+        final necesitaFrontal =
+            frontalUrl.isEmpty || frontalEstado == 'rechazada';
+
+        final necesitaReverso =
+            reversoUrl.isEmpty || reversoEstado == 'rechazada';
+
+        if (necesitaFrontal || necesitaReverso) {
+          final tipo = necesitaFrontal && necesitaReverso
+              ? 'ambas'
+              : necesitaFrontal
+              ? 'frontal'
+              : 'reverso';
+
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            'upload_cedula',
+                (route) => false,
+            arguments: {'tipo': tipo},
+          );
+        } else {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            'splash',
+                (route) => false,
+          );
+        }
       }
     } catch (e) {
       if (context.mounted) {

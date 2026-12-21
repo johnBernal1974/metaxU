@@ -649,46 +649,33 @@ class ClientMapController {
     // ===============================
     if (_pedirCedula && viajes >= _cedulaDespuesDeViajes) {
 
-      final String estadoFront = c.cedulaFrontalEstado.toLowerCase();
-      final String estadoBack  = c.cedulaReversoEstado.toLowerCase();
 
-      final bool frontExiste = c.cedulaFrontalUrl.isNotEmpty;
-      final bool backExiste  = c.cedulaReversoUrl.isNotEmpty;
+      final estadoFront = c.cedulaFrontalEstado.trim().toLowerCase();
+      final estadoBack = c.cedulaReversoEstado.trim().toLowerCase();
 
-      // ❌ Si no ha subido fotos
-      if (!frontExiste || !backExiste) {
+      final necesitaFrontal =
+          c.cedulaFrontalUrl.trim().isEmpty ||
+              estadoFront == 'rechazada';
+
+      final necesitaReverso =
+          c.cedulaReversoUrl.trim().isEmpty ||
+              estadoBack == 'rechazada';
+
+      if (necesitaFrontal || necesitaReverso) {
         if (context.mounted) {
-          Snackbar.showSnackbar(context, 'Para continuar debes subir tu cédula (frontal y reverso).');
-          Navigator.pushNamed(context, 'upload_cedula');
-        }
-        return;
-      }
-
-      // ❌ Si fueron rechazadas
-      final bool frontRechazada = estadoFront == 'rechazada';
-      final bool backRechazada  = estadoBack == 'rechazada';
-
-      if (frontRechazada || backRechazada) {
-        if (context.mounted) {
-
-          final String tipoCedula =
-          frontRechazada && backRechazada
+          final tipoCedula = necesitaFrontal && necesitaReverso
               ? 'ambas'
-              : frontRechazada
+              : necesitaFrontal
               ? 'frontal'
               : 'reverso';
 
-          final String mensaje =
-          tipoCedula == 'ambas'
-              ? 'Necesitamos que repitas las fotos de tu cédula (por ambas caras).'
+          final mensaje = tipoCedula == 'ambas'
+              ? 'Para continuar debes subir ambas caras de tu cédula.'
               : tipoCedula == 'frontal'
-              ? 'Necesitamos que repitas la foto FRONTAL de tu cédula.'
-              : 'Necesitamos que repitas la foto REVERSO de tu cédula.';
+              ? 'Para continuar debes subir la foto frontal de tu cédula.'
+              : 'Para continuar debes subir la foto del reverso de tu cédula.';
 
-          Snackbar.showSnackbar(
-            context,
-            '$mensaje Asegúrate de que se vea completa, sin reflejos y con buena luz.',
-          );
+          Snackbar.showSnackbar(context, mensaje);
 
           Navigator.pushNamed(
             context,

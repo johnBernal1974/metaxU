@@ -1406,14 +1406,6 @@ class TravelInfoController{
 
     final id = candidato['id'] as String;
 
-    // INICIO FILTRO TEMPORAL DE PRUEBAS
-    const conductoresPrueba = <String>{
-      'dka103QPiqhk4cWDWBqBKeIzg9n2',
-      'jkbnFbEdyzgtJVLWjfhzSJmVMF53',
-    };
-    if (!conductoresPrueba.contains(id)) return;
-// FIN FILTRO TEMPORAL DE PRUEBAS
-
     if (_radarConductoresNotificados.contains(id) ||
         _radarEnviosInciertos.contains(id)) {
       return;

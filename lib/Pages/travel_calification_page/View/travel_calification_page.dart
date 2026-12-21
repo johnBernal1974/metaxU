@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
@@ -24,6 +25,9 @@ class _TravelCalificationPageState
   final ConnectionService connectionService =
   ConnectionService();
 
+  final ScrollController _scrollController =
+  ScrollController();
+
   final _money = NumberFormat.currency(
     locale: 'es_CO',
     symbol: '\$',
@@ -49,6 +53,7 @@ class _TravelCalificationPageState
 
   @override
   void dispose() {
+    _scrollController.dispose();
     connectionService.dispose();
     super.dispose();
   }
@@ -62,7 +67,6 @@ class _TravelCalificationPageState
       child: Scaffold(
         key: _controller.key,
         backgroundColor: _fondo,
-
         body: SafeArea(
           child: Column(
             children: [
@@ -100,8 +104,8 @@ class _TravelCalificationPageState
                   ),
                 )
                     : ListView(
-                  padding:
-                  const EdgeInsets.fromLTRB(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.fromLTRB(
                     16, 20, 16, 20,
                   ),
                   keyboardDismissBehavior:
@@ -557,6 +561,10 @@ class _TravelCalificationPageState
           ),
 
           onRatingUpdate: (rating) {
+            final primeraCalificacion =
+                (_controller.calification ?? 0) == 0 &&
+                    rating > 0;
+
             setState(() {
               _controller.calification = rating;
 
@@ -566,6 +574,27 @@ class _TravelCalificationPageState
                 _controller.aspectosPositivos.clear();
               }
             });
+
+            // Desplazar automáticamente para mostrar
+            // las opciones y el campo de comentarios.
+            if (primeraCalificacion) {
+              WidgetsBinding.instance
+                  .addPostFrameCallback((_) {
+                if (!mounted ||
+                    !_scrollController.hasClients) {
+                  return;
+                }
+
+                _scrollController.animateTo(
+                  _scrollController
+                      .position.maxScrollExtent,
+                  duration: const Duration(
+                    milliseconds: 450,
+                  ),
+                  curve: Curves.easeInOutCubic,
+                );
+              });
+            }
           },
         );
       },
@@ -654,7 +683,8 @@ class _TravelCalificationPageState
           controller: _controller.comentarioController,
           enabled: !isLoading,
           maxLines: 3,
-          textCapitalization: TextCapitalization.sentences,
+          textCapitalization:
+          TextCapitalization.sentences,
 
           style: const TextStyle(
             fontSize: 14,

@@ -117,6 +117,7 @@ class TravelInfoController{
 
   bool yaIntentoTodosLosVIP = false;
   bool busquedaEspecialAgotada = false;
+  bool busquedaEstandarAgotada = false;
   String _solicitudIdActual = '';
 
   double _radioActual = 0.0;
@@ -1405,6 +1406,14 @@ class TravelInfoController{
 
     final id = candidato['id'] as String;
 
+    // INICIO FILTRO TEMPORAL DE PRUEBAS
+    const conductoresPrueba = <String>{
+      'dka103QPiqhk4cWDWBqBKeIzg9n2',
+      'jkbnFbEdyzgtJVLWjfhzSJmVMF53',
+    };
+    if (!conductoresPrueba.contains(id)) return;
+// FIN FILTRO TEMPORAL DE PRUEBAS
+
     if (_radarConductoresNotificados.contains(id) ||
         _radarEnviosInciertos.contains(id)) {
       return;
@@ -1582,6 +1591,7 @@ class TravelInfoController{
     buscandoConductor = true;
     _permitirStandard = false;
     busquedaEspecialAgotada = false;
+    busquedaEstandarAgotada = false;
 
     nearbyDrivers.clear();
     notifiedDrivers.clear();
@@ -1621,6 +1631,8 @@ class TravelInfoController{
 
       busquedaEspecialAgotada =
           tipo == 'vip' || tipo == 'yellowwoman';
+
+      busquedaEstandarAgotada = tipo == 'standard';
 
       buscandoConductor = false;
 

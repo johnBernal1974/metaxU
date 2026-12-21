@@ -322,7 +322,13 @@ class _ClientTravelInfoPageState
                 Expanded(
                   flex: descuentoPromocion > 0 ? 3 : 4,
 
-                  child: _googleMapsWidget(),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _googleMapsWidget(),
+                      _tarjetaSolicitandoConductor(),
+                    ],
+                  ),
                 ),
 
                 /// 🔥 CAJÓN DINÁMICO
@@ -354,12 +360,6 @@ class _ClientTravelInfoPageState
             Align(
               alignment: Alignment.topLeft,
               child: _buttonVolverAtras(),
-            ),
-
-            /// 🔥 BUSCANDO CONDUCTOR
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: _tarjetaSolicitandoConductor(),
             ),
           ],
         ),
@@ -418,35 +418,163 @@ class _ClientTravelInfoPageState
             ),
           ),
 
-          SizedBox(height: 14.r),
+          SizedBox(height: 18.r),
+
+          /// ENCABEZADO DE BÚSQUEDA
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 8.r,
+                    height: 8.r,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF5C518),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  SizedBox(width: 8.r),
+                  Text(
+                    'SOLICITUD EN CURSO',
+                    style: TextStyle(
+                      fontSize: 10.r,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.1,
+                      color: Colors.black54,
+                    ),
+                  ),
+                ],
+              ),
+
+              SizedBox(height: 10.r),
+
+              Text(
+                'Buscando tu taxi…',
+                style: TextStyle(
+                  fontSize: 24.r,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.7,
+                  color: negro,
+                ),
+              ),
+
+              SizedBox(height: 5.r),
+
+              Text(
+                _controller.mensajeTarjeta,
+                style: TextStyle(
+                  fontSize: 12.r,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.black54,
+                ),
+              ),
+
+              SizedBox(height: 14.r),
+
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8.r),
+                child: LinearProgressIndicator(
+                  minHeight: 5.r,
+                  backgroundColor: const Color(0xFFFFF4CB),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    Color(0xFFF5C518),
+                  ),
+                ),
+              ),
+
+              if (_conductoresConsultados > 0) ...[
+                SizedBox(height: 12.r),
+
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.r,
+                    vertical: 7.r,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF8DE),
+                    borderRadius: BorderRadius.circular(9.r),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6.r,
+                        height: 6.r,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFD5A600),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      SizedBox(width: 7.r),
+                      Text(
+                        '$_conductoresConsultados '
+                            '${_conductoresConsultados == 1 ? 'taxi cercano' : 'taxis cercanos'}',
+                        style: TextStyle(
+                          fontSize: 11.r,
+                          fontWeight: FontWeight.w700,
+                          color: negro,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+
+          SizedBox(height: 12.r),
+
+          const Divider(
+            color: Color(0xFFEEEEEE),
+            thickness: 1,
+            height: 1,
+          ),
+
+          SizedBox(height: 12.r),
 
           /// DESTINO
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
-              Icon(
-                Icons.location_on,
-                color: primary,
-                size: 18.r,
+              Padding(
+                padding: EdgeInsets.only(top: 3.r),
+                child: Icon(
+                  Icons.location_on_rounded,
+                  color: const Color(0xFFEFBC19),
+                  size: 21.r,
+                ),
               ),
 
-              SizedBox(width: 8.r),
+              SizedBox(width: 10.r),
 
               Expanded(
-                child: Text(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'DESTINO',
+                      style: TextStyle(
+                        fontSize: 10.r,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                        color: Colors.black45,
+                      ),
+                    ),
 
-                  _controller.to ?? '',
+                    SizedBox(height: 4.r),
 
-                  maxLines: 1,
-
-                  overflow:
-                  TextOverflow.ellipsis,
-
-                  style: TextStyle(
-                    fontSize: 14.r,
-                    fontWeight: FontWeight.w800,
-                    color: negro,
-                  ),
+                    Text(
+                      _controller.to ?? '',
+                      softWrap: true,
+                      style: TextStyle(
+                        fontSize: 13.r,
+                        fontWeight: FontWeight.w700,
+                        height: 1.4,
+                        color: negro,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -464,10 +592,9 @@ class _ClientTravelInfoPageState
 
             decoration: BoxDecoration(
 
-              color:
-              descuentoPromocion > 0
-                  ? Colors.green.withOpacity(0.08)
-                  : grisMapa,
+              color: descuentoPromocion > 0
+                  ? const Color(0xFFF0F8F2)
+                  : const Color(0xFFF4F5F7),
 
               borderRadius:
               BorderRadius.circular(16.r),
@@ -483,7 +610,7 @@ class _ClientTravelInfoPageState
                 Text(
                   descuentoPromocion > 0
                       ? 'TOTAL PROMO'
-                      : 'TOTAL',
+                      : 'TOTAL DEL VIAJE',
 
                   style: TextStyle(
                     fontSize: 12.r,
@@ -554,10 +681,16 @@ class _ClientTravelInfoPageState
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.r),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
+                backgroundColor: Colors.white,
+                foregroundColor: negro,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                side: const BorderSide(
+                  color: Color(0xFFDADDE1),
+                  width: 1,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16.r),
+                ),
               ),
             ),
           ),
@@ -618,7 +751,9 @@ class _ClientTravelInfoPageState
     final doc = await FirebaseFirestore.instance.collection('TravelInfo').doc(uid).get();
 
     // Si ya fue aceptado, ignoramos la cancelación y redirigimos
-    if (doc.exists && doc.get('status') != 'created') {
+    if (doc.exists &&
+        doc.get('status') != 'created' &&
+        doc.get('status') != 'no_driver_found') {
       if (mounted) {
         Navigator.pushNamedAndRemoveUntil(context, 'travel_map_page', (route) => false, arguments: uid);
       }
@@ -626,13 +761,23 @@ class _ClientTravelInfoPageState
     }
 
     // 4. Si sigue en 'created', cancelamos
+    final solicitudEliminada = await _controller.deleteTravelInfo();
+
+    if (!mounted) return;
+
+    if (!solicitudEliminada) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No pudimos cancelar la solicitud.'),
+        ),
+      );
+      return;
+    }
+
     _timerBusqueda?.cancel();
     _controller.detenerBusquedaLogica();
-    await _controller.deleteTravelInfo();
 
-    if (mounted) {
-      Navigator.pop(context);
-    }
+    Navigator.pop(context);
   }
 
   void _mostrarDetalleTarifa() {
@@ -1511,7 +1656,7 @@ class _ClientTravelInfoPageState
           _buildTipoServicioItem(
             id: 'yellowwoman',
             titulo: 'Yellow Woman',
-            descripcion: 'Viaja con una conductora',
+            descripcion: 'Mujer conductora',
             imagen: 'assets/taxi_yellow_woman.png',
           ),
         ],
@@ -2084,158 +2229,48 @@ class _ClientTravelInfoPageState
       child: IgnorePointer(
         ignoring: true,
         child: Center(
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              /// 🔥 OLAS CENTRADAS REALES
-              Positioned.fill(
-                child: Builder(
-                  builder: (_) {
-                    final bottomSheetHeight = 260.r;
-                    return Transform.translate(
-                      offset: Offset(0, -(bottomSheetHeight / 2)),
-                      child: Center(
-                        child: AnimatedBuilder(
-                          animation: _waveController,
-                          builder: (_, __) {
-                            return Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                _buildWave(_waveController.value, 0.32),
-                                _buildWave((_waveController.value + 0.33) % 1, 0.24),
-                                _buildWave((_waveController.value + 0.66) % 1, 0.16),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              /// 🔥 TARJETA INDEPENDIENTE
-              Positioned(
-                top: 60.r,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 18.r, vertical: 12.r),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18.r),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
-                          blurRadius: 10,
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // 👇 AQUÍ ESTÁ EL CAMBIO: Accediendo a la variable del controlador
-                        Text(
-                          _controller.mensajeTarjeta,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14.r,
-                            color: negro,
-                          ),
-                        ),
-                        SizedBox(height: 5.r),
-                        if (_conductoresConsultados > 0)
-                          Text(
-                            '$_conductoresConsultados '
-                                '${_conductoresConsultados == 1 ? 'taxi cercano' : 'taxis cercanos'}',
-                            style: TextStyle(
-                              fontSize: 12.r,
-                              color: Colors.black54,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                      ],
-                    ),
+          child: AnimatedBuilder(
+            animation: _waveController,
+            builder: (_, __) {
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  _buildWave(_waveController.value, 0.65),
+                  _buildWave(
+                    (_waveController.value + 0.33) % 1,
+                    0.50,
                   ),
-                ),
-              ),
-            ],
+                  _buildWave(
+                    (_waveController.value + 0.66) % 1,
+                    0.35,
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
     );
   }
 
-  Widget _buildWave(
+  Widget _buildWave(double progress, double opacity) {
+    final screenWidth = MediaQuery.of(context).size.width;
 
-      double progress,
-
-      double opacity,
-      ) {
-
-    final screenWidth =
-        MediaQuery.of(context)
-            .size
-            .width;
-
-    final size =
-
-        120 +
-
-            (screenWidth * 1.8 * progress);
+    final size = 70.r + (screenWidth * 1.5 * progress);
+    final fade = (1 - progress) * opacity;
 
     return Container(
-
       width: size,
-
       height: size,
-
       decoration: BoxDecoration(
-
         shape: BoxShape.circle,
-
-        color:
-        const Color(0xFFBDBDBD)
-            .withOpacity(
-
-          (1 - progress) *
-              opacity *
-              0.14,
+        color: const Color(0xFFF5C518).withOpacity(
+          fade * 0.12,
         ),
-
         border: Border.all(
-
-          color:
-          const Color(0xFFBDBDBD)
-              .withOpacity(
-
-            (1 - progress) *
-                opacity,
-          ),
-
-          width: 10,
+          color: const Color(0xFFE4B600).withOpacity(fade),
+          width: 1.8.r,
         ),
-
-        boxShadow: [
-
-          BoxShadow(
-
-            color:
-            const Color(0xFFBDBDBD)
-                .withOpacity(
-
-              (1 - progress) *
-                  opacity *
-                  0.25,
-            ),
-
-            blurRadius: 35,
-
-            spreadRadius: 8,
-          ),
-        ],
       ),
     );
   }
@@ -2389,6 +2424,48 @@ class _ClientTravelInfoPageState
               return;
             }
 
+            if (_controller.busquedaEstandarAgotada &&
+                !_controller.serviceAccepted) {
+              _controller.busquedaEstandarAgotada = false;
+              timer.cancel();
+
+              final solicitudEliminada =
+              await _controller.deleteTravelInfo();
+
+              if (!mounted || _controller.serviceAccepted) return;
+
+              if (!solicitudEliminada) {
+                _controller.busquedaEstandarAgotada = true;
+                _startSearch();
+                return;
+              }
+
+
+              setState(() {
+                isVisibleTarjetaSolicitandoConductor = false;
+                _isSearching = false;
+              });
+
+              await showDialog<void>(
+                context: context,
+                barrierDismissible: false,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Sin taxis disponibles'),
+                  content: const Text(
+                    'En este momento los conductores están ocupados. '
+                        'Puedes intentarlo nuevamente en unos segundos.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('Entendido'),
+                    ),
+                  ],
+                ),
+              );
+
+              return;
+            }
         // =========================================================================
         // 🛑 🔥 APAGADOR GLOBAL: Si el controlador detuvo el radar, matamos el timer
         // =========================================================================

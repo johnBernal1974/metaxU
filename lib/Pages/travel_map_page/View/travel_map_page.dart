@@ -51,48 +51,26 @@ class _TravelMapPageState extends State<TravelMapPage> {
           children: [
             Expanded(
               child: Stack(
+                fit: StackFit.expand,
                 children: [
                   _googleMapsWidget(),
+
                   SafeArea(
                     child: Stack(
                       children: [
-
-                        /// BOTÓN CENTRAR MAPA
                         Positioned(
-                          top: 10,
+                          top: 12.r,
+                          left: 16.r,
                           child: _buttonCenterPosition(),
                         ),
-
-                        /// AVATAR USUARIO (ARRIBA DERECHA)
-                        Positioned(
-                          right: 0,
-                          top: 20,
-                          child: _clickUsuarioServicio(),
-                        ),
-
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-            Stack(
 
-              clipBehavior: Clip.none,
-
-              children: [
-
-                _cajonInformativo(screenWidth),
-
-                Positioned(
-
-                  top: -5,
-                  right: 24,
-
-                  child: _botonCancelarPremium(),
-                ),
-              ],
-            ),
+            _cajonInformativo(screenWidth),
           ],
         ),
       ),
@@ -161,108 +139,143 @@ class _TravelMapPageState extends State<TravelMapPage> {
   }
 
   Widget _clickUsuarioServicio() {
-    String placaCompleta = _controller.travelInfo?.placa ?? '';
-    String placaFormateada = '';
+    final placaCompleta = _controller.travelInfo?.placa ?? '';
 
-    if (placaCompleta.length == 6) {
-      String letras = placaCompleta.substring(0, 3);
-      String numeros = placaCompleta.substring(3);
-      placaFormateada = '$letras-$numeros';
-    } else {
-      placaFormateada = placaCompleta;
-    }
+    final placaFormateada = placaCompleta.length == 6
+        ? '${placaCompleta.substring(0, 3)}-${placaCompleta.substring(3)}'
+        : placaCompleta;
 
-    return GestureDetector(
-      onTap: () {
-        if ([
-          'accepted',
-          'driver_on_the_way',
-          'driver_is_waiting',
-          "client_notificado"
-        ].contains(_controller.travelInfo?.status)) {
-          _controller.openBottomSheetDiverInfo();
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(48.r),
-            bottomLeft: Radius.circular(48.r),
+    final puedeVerPerfil = [
+      'accepted',
+      'driver_on_the_way',
+      'driver_is_waiting',
+      'client_notificado',
+    ].contains(_controller.travelInfo?.status);
+
+    final imagen = _controller.driver?.image;
+
+    return Material(
+      color: const Color(0xFFF4F5F7),
+      borderRadius: BorderRadius.circular(16.r),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16.r),
+        onTap: puedeVerPerfil
+            ? () => _controller.openBottomSheetDiverInfo()
+            : null,
+        child: Padding(
+          padding: EdgeInsets.all(12.r),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 26.r,
+                backgroundColor: const Color(0xFFE2E5E8),
+                backgroundImage: imagen != null && imagen.isNotEmpty
+                    ? NetworkImage(imagen)
+                    : null,
+                child: imagen == null || imagen.isEmpty
+                    ? Icon(
+                  Icons.person_outline_rounded,
+                  color: Colors.black45,
+                  size: 28.r,
+                )
+                    : null,
+              ),
+
+              SizedBox(width: 12.r),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Tu conductor',
+                      style: TextStyle(
+                        fontSize: 11.r,
+                        color: Colors.black54,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+
+                    SizedBox(height: 3.r),
+
+                    Text(
+                      _controller.driver?.the01Nombres ?? '',
+                      style: TextStyle(
+                        fontSize: 18.r,
+                        fontWeight: FontWeight.w800,
+                        color: negro,
+                      ),
+                    ),
+
+                    SizedBox(height: 5.r),
+
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 9.r,
+                        vertical: 4.r,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF1B9),
+                        borderRadius: BorderRadius.circular(6.r),
+                      ),
+                      child: Text(
+                        placaFormateada,
+                        style: TextStyle(
+                          fontSize: 13.r,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: const Color(0xFF403716),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              if (puedeVerPerfil)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: Colors.black54,
+                      size: 25.r,
+                    ),
+
+                    Text(
+                      'Ver perfil',
+                      style: TextStyle(
+                        fontSize: 10.r,
+                        color: Colors.black54,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withOpacity(0.6),
-              offset: const Offset(1, 1),
-              blurRadius: 6,
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: primary,
-              backgroundImage: _controller.driver?.image != null
-                  ? NetworkImage(_controller.driver!.image)
-                  : null,
-            ),
-            const SizedBox(width: 8),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _controller.driver?.the01Nombres ?? '',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  placaFormateada,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Colors.black,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
-          ],
         ),
       ),
     );
   }
 
-  Widget _buttonCenterPosition(){
-    return GestureDetector(
-      onTap: _controller.centerPosition,
-      child: Container(
-        alignment: Alignment.bottomRight,
-        margin: EdgeInsets.only(right: 10.r, top: 15.r, left: 15.r),
-        child: Card(
-          shape: const CircleBorder(),
-          color: blanco,
-          surfaceTintColor: blanco,
-          elevation: 2,
-          child: Container(
-              padding: const EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                boxShadow: const [
-                  BoxShadow(
-                    offset: Offset(0.0, 15.0),
-                    blurRadius: 25,
-                    color: gris,
-                  )
-                ],
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8.0),
-              ),
-              child: Icon(Icons.location_searching, color: negro, size:30.r,)),
+  Widget _buttonCenterPosition() {
+    return Material(
+      color: Colors.white,
+      elevation: 3,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(14.r),
+      child: InkWell(
+        onTap: _controller.centerPosition,
+        borderRadius: BorderRadius.circular(14.r),
+        child: SizedBox(
+          width: 46.r,
+          height: 46.r,
+          child: Icon(
+            Icons.my_location_rounded,
+            color: negro,
+            size: 23.r,
+          ),
         ),
       ),
     );
@@ -283,176 +296,189 @@ class _TravelMapPageState extends State<TravelMapPage> {
       top: false,
       child: Container(
         width: screenWidth,
-        margin: EdgeInsets.fromLTRB(12.r, 6.r, 12.r, 10.r),
+
+        padding: EdgeInsets.fromLTRB(
+          20.r,
+          16.r,
+          20.r,
+          15.r,
+        ),
+
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(28.r),
+          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.08),
-              blurRadius: 12,
-              offset: const Offset(0, 6),
-            )
+              blurRadius: 20.r,
+              offset: Offset(0, -4.r),
+            ),
           ],
         ),
+
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
 
-            const SizedBox(height: 35),
-                        /// 🔹 ESTADO DEL VIAJE
+            /// HANDLE
             Container(
-
-              width: double.infinity,
-
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-
+              width: 45.r,
+              height: 5.r,
               decoration: BoxDecoration(
-
-                color: primary.withOpacity(0.7),
-
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
-                ),
-              ),
-
-              child: Stack(
-
-                children: [
-
-                  /// 🔥 ESPACIO PARA EL BOTÓN
-                  const Padding(
-                    padding: EdgeInsets.only(right: 46),
-                  ),
-
-
-                  /// 🔥 CÁPSULA ESTADO
-                  Container(
-
-                    width: double.infinity,
-
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-
-                    decoration: BoxDecoration(
-
-                      color: Colors.white,
-
-                      borderRadius:
-                      BorderRadius.circular(14),
-
-                      border: Border.all(
-                        color: Colors.grey.shade300,
-                      ),
-
-                      boxShadow: [
-
-                        BoxShadow(
-
-                          color: Colors.black
-                              .withOpacity(0.04),
-
-                          blurRadius: 6,
-
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-
-                    child: Row(
-
-                      children: [
-
-                        Icon(
-
-                          _iconoPorEstado(
-                              _controller.currentStatus),
-
-                          color: Colors.black,
-
-                          size: 24,
-                        ),
-
-                        const SizedBox(width: 10),
-
-                        Expanded(
-
-                          child: Text(
-
-                            _controller.currentStatus,
-
-                            textAlign: TextAlign.center,
-
-                            style: const TextStyle(
-
-                              fontSize: 14,
-
-                              fontWeight:
-                              FontWeight.w900,
-                              height: 1.1,
-
-                              color: Colors.black,
-
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                ],
+                color: const Color(0xFFDADDE1),
+                borderRadius: BorderRadius.circular(20.r),
               ),
             ),
 
-            /// 🔹 DESTINO
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            SizedBox(height: 18.r),
+
+            /// IDENTIFICADOR DEL VIAJE
+            Row(
+              children: [
+                Container(
+                  width: 8.r,
+                  height: 8.r,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF5C518),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+
+                SizedBox(width: 8.r),
+
+                Text(
+                  'TU VIAJE ESTÁ EN CURSO',
+                  style: TextStyle(
+                    fontSize: 10.r,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                    color: Colors.black54,
+                  ),
+                ),
+              ],
+            ),
+
+            SizedBox(height: 14.r),
+
+            /// ESTADO DEL VIAJE
+            Row(
+              children: [
+                Container(
+                  width: 48.r,
+                  height: 48.r,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF5ED),
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                  child: Icon(
+                    _iconoPorEstado(_controller.currentStatus),
+                    color: const Color(0xFF278348),
+                    size: 27.r,
+                  ),
+                ),
+
+                SizedBox(width: 12.r),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Image.asset(
-                        'assets/marker_destino.png',
-                        width: 14,
-                        height: 14,
+                      Text(
+                        _controller.currentStatus,
+                        style: TextStyle(
+                          fontSize: 22.r,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.6,
+                          height: 1.2,
+                          color: negro,
+                        ),
                       ),
 
-                      const SizedBox(width: 6),
+                      SizedBox(height: 4.r),
 
-                      const Text(
-                        "Destino",
+                      Text(
+                        _descripcionEstadoViaje(
+                          _controller.currentStatus,
+                        ),
                         style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
+                          fontSize: 12.r,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.black54,
+                          height: 1.3,
                         ),
                       ),
                     ],
                   ),
-                  const Divider(height: 1, color: grisMedio),
-
-                  const SizedBox(height: 6),
-
-                  Text(
-                    _controller.travelInfo?.to ?? 'Destino no disponible',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 6),
-                  const Divider(height: 1, color: grisMedio),
-                ],
-              ),
+                ),
+              ],
             ),
+
+            SizedBox(height: 16.r),
+
+            /// INFORMACIÓN DEL CONDUCTOR
+            _clickUsuarioServicio(),
+
+            SizedBox(height: 14.r),
+
+            const Divider(
+              height: 1,
+              thickness: 1,
+              color: Color(0xFFEEEEEE),
+            ),
+
+            SizedBox(height: 14.r),
+
+            /// DESTINO
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: 3.r),
+                  child: Icon(
+                    Icons.location_on_rounded,
+                    color: const Color(0xFFEFBC19),
+                    size: 21.r,
+                  ),
+                ),
+
+                SizedBox(width: 10.r),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'DESTINO',
+                        style: TextStyle(
+                          fontSize: 10.r,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                          color: Colors.black45,
+                        ),
+                      ),
+
+                      SizedBox(height: 4.r),
+
+                      Text(
+                        _controller.travelInfo?.to ??
+                            'Destino no disponible',
+                        softWrap: true,
+                        style: TextStyle(
+                          fontSize: 13.r,
+                          fontWeight: FontWeight.w700,
+                          height: 1.4,
+                          color: negro,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            SizedBox(height: 16.r),
 
             /// 🔹 CARACTERÍSTICA ESPECIAL
             if (mostrarCaracteristica)
@@ -497,191 +523,163 @@ class _TravelMapPageState extends State<TravelMapPage> {
                 ),
               ),
 
-            /// 🔹 TARIFA Y PAGO
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+            /// TARIFA Y MÉTODO DE PAGO
+            Builder(
+              builder: (_) {
+                final travel = _controller.travelInfo;
 
-                  Row(
+                final total = travel?.totalClientePaga ?? 0;
+                final descuento = travel?.tarifaDescuento ?? 0;
+
+                final tienePromo = descuento > 0;
+                final esGratis = travel != null && total <= 0;
+
+                final colorTarifa = tienePromo || esGratis
+                    ? const Color(0xFF20753B)
+                    : negro;
+
+                return Container(
+                  width: double.infinity,
+
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14.r,
+                    vertical: 12.r,
+                  ),
+
+                  decoration: BoxDecoration(
+                    color: tienePromo || esGratis
+                        ? const Color(0xFFF0F8F2)
+                        : const Color(0xFFF4F5F7),
+                    borderRadius: BorderRadius.circular(16.r),
+                  ),
+
+                  child: Row(
                     children: [
-                      (_controller.travelInfo
-                          ?.tarifaDescuento ?? 0) > 0
-
-                          ? Container(
-
-                        padding:
-                        const EdgeInsets.all(6),
-
-                        decoration: BoxDecoration(
-
-                          color: Colors.green
-                              .withOpacity(0.08),
-
-                          borderRadius:
-                          BorderRadius.circular(12),
-                        ),
-
-                        child: Image.asset(
-
-                          'assets/regalo.png',
-
-                          width: 24,
-
-                          height: 24,
-                        ),
-                      )
-
-                          : const Icon(
-
-                        Icons.payments_outlined,
-
-                        color: Colors.green,
-
-                        size: 24,
-                      ),
-                      const SizedBox(width: 6),
-                      Builder(
-
-                        builder: (_) {
-
-                          final travel =
-                              _controller.travelInfo;
-
-                          /// 🔥 AÚN CARGANDO
-                          if (travel == null) {
-
-                            return Column(
-
-                              crossAxisAlignment:
-                              CrossAxisAlignment.start,
-
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
                               children: [
-
-                                Container(
-
-                                  width: 90,
-
-                                  height: 12,
-
-                                  decoration: BoxDecoration(
-
-                                    color: Colors.grey
-                                        .withOpacity(0.15),
-
-                                    borderRadius:
-                                    BorderRadius.circular(20),
+                                if (tienePromo) ...[
+                                  Image.asset(
+                                    'assets/regalo.png',
+                                    width: 18.r,
+                                    height: 18.r,
                                   ),
-                                ),
+                                  SizedBox(width: 6.r),
+                                ],
 
-                                const SizedBox(height: 8),
-
-                                Container(
-
-                                  width: 120,
-
-                                  height: 22,
-
-                                  decoration: BoxDecoration(
-
-                                    color: Colors.grey
-                                        .withOpacity(0.18),
-
-                                    borderRadius:
-                                    BorderRadius.circular(20),
+                                Flexible(
+                                  child: Text(
+                                    tienePromo
+                                        ? 'SOLO DEBES PAGAR'
+                                        : 'TOTAL DEL VIAJE',
+                                    style: TextStyle(
+                                      fontSize: 10.r,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.4,
+                                      color: tienePromo
+                                          ? const Color(0xFF20753B)
+                                          : Colors.black54,
+                                    ),
                                   ),
                                 ),
                               ],
-                            );
-                          }
+                            ),
 
-                          final total =
+                            SizedBox(height: 5.r),
 
-                              travel.totalClientePaga ?? 0;
+                            Text(
+                              travel == null
+                                  ? 'Calculando...'
+                                  : esGratis
+                                  ? 'Viaje gratis 🎉'
+                                  : '\$${formatCurrency.format(total)}',
+                              style: TextStyle(
+                                fontSize: travel == null || esGratis
+                                    ? 18.r
+                                    : 24.r,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.5,
+                                color: colorTarifa,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
 
-                          final descuento =
+                      SizedBox(width: 10.r),
 
-                              travel.tarifaDescuento ?? 0;
+                      Flexible(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.account_balance_wallet_outlined,
+                              color: Colors.black54,
+                              size: 21.r,
+                            ),
 
-                          final esGratis =
-                              total <= 0;
+                            SizedBox(width: 6.r),
 
-                          final tienePromo =
-                              descuento > 0;
-
-                          return Column(
-
-                            crossAxisAlignment:
-                            CrossAxisAlignment.start,
-
-                            children: [
-
-                              if (tienePromo && !esGratis)
-
-                                const Text(
-
-                                  'Solo debes pagar',
-
-                                  style: TextStyle(
-
-                                    fontSize: 10,
-
-                                    fontWeight:
-                                    FontWeight.w700,
-
-                                    color: Colors.black,
-                                  ),
-                                ),
-
-                              Text(
-
-                                esGratis
-
-                                    ? 'Viaje gratis 🎉'
-
-                                    : "\$ ${formatCurrency.format(total)}",
-
+                            Flexible(
+                              child: Text(
+                                travel?.metodoPago ?? 'Efectivo',
                                 style: TextStyle(
-
-                                  fontSize:
-                                  esGratis ? 18 : 22,
-
-                                  fontWeight:
-                                  FontWeight.w900,
-
-                                  color:
-                                  esGratis
-                                      ? Colors.green
-                                      : Colors.black,
+                                  fontSize: 13.r,
+                                  fontWeight: FontWeight.w600,
+                                  color: negro,
                                 ),
                               ),
-                            ],
-                          );
-                        },
-                      )
-                    ],
-                  ),
-
-                  Row(
-                    children: [
-                      const Icon(Icons.account_balance_wallet_outlined),
-                      const SizedBox(width: 6),
-                      Text(
-                        _controller.travelInfo?.metodoPago ?? "Efectivo",
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ],
+                );
+              },
+            ),
+            Visibility(
+              visible: [
+                'accepted',
+                'driver_on_the_way',
+                'driver_is_waiting',
+                'client_notificado',
+              ].contains(_controller.travelInfo?.status),
+
+              child: Padding(
+                padding: EdgeInsets.only(top: 14.r),
+                child: _botonCancelarPremium(),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  String _descripcionEstadoViaje(String status) {
+    switch (status) {
+      case 'Viaje aceptado':
+        return 'Tu conductor ha confirmado el servicio';
+
+      case 'Conductor en camino':
+        return 'Tu conductor se dirige hacia tu ubicación';
+
+      case 'El Conductor ha llegado':
+        return 'Tu conductor te está esperando';
+
+      case 'El Viaje ha iniciado':
+        return 'Disfruta tu viaje hacia el destino';
+
+      case 'Viaje finalizado':
+        return 'Gracias por viajar con Meta X';
+
+      default:
+        return 'Estamos actualizando la información de tu viaje';
+    }
   }
 
   Widget _botonCancelarPremium() {
@@ -773,54 +771,35 @@ class _TravelMapPageState extends State<TravelMapPage> {
         },
 
         child: Container(
-
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 8,
-          ),
+          width: double.infinity,
+          height: 48.r,
 
           decoration: BoxDecoration(
-
-            color: Colors.red,
-
-            borderRadius:
-            BorderRadius.circular(30),
-
-            boxShadow: [
-
-              BoxShadow(
-
-                color: Colors.red
-                    .withOpacity(0.25),
-
-                blurRadius: 10,
-
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(
+              color: const Color(0xFFDADDE1),
+              width: 1,
+            ),
           ),
 
           child: Row(
-
-            mainAxisSize:
-            MainAxisSize.min,
-
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              Icon(
+                Icons.close_rounded,
+                color: negro,
+                size: 18.r,
+              ),
+
+              SizedBox(width: 8.r),
 
               Text(
-
-                'CANCELAR',
-
+                'Cancelar viaje',
                 style: TextStyle(
-
-                  color: Colors.white,
-
-                  fontWeight:
-                  FontWeight.w900,
-
-                  fontSize: 10.sp,
-
-                  letterSpacing: 0.5,
+                  color: negro,
+                  fontSize: 14.r,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],
